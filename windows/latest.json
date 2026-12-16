@@ -1,7 +1,7 @@
 {
-  "version": "1.10.1",
-  "zip_url": "https://github.com/JacksonJones2003/vivo-office-kit-english/releases/download/windows-v1.10.1/vivo-office-kit-english-windows-v1.10.1.zip",
-  "zip_sha256": "f6258ce5d8c84b8e9855a0450173253297f13007ca72a7586b7ce6a38438e393",
-  "full_versions": ["7.0.5", "7.0.6"],
-  "notes": "Test build. Wi-Fi phone audio reconnects stale links. Lossless Wi-Fi audio (via scrcpy by Genymobile) and Bluetooth audio. Full English for vivo Office Kit 7.0.5 and 7.0.6 for Windows."
+  "version": "1.11.0",
+  "zip_url": "https://github.com/JacksonJones2003/vivo-office-kit-english/releases/download/windows-v1.11.0/vivo-office-kit-english-windows-v1.11.0.zip",
+  "zip_sha256": "220d839a44f884edc072b3b333be1ad1016b173209968c2fb570db0bce6a647b",
+  "full_versions": ["7.0.5", "7.0.6", "7.2.1"],
+  "notes": "Test build. Full English for vivo Office Kit 7.2.1 for Windows (plus 7.0.5/7.0.6), carrying over the same calendar, settings, albums, recorder, and connection translations as Mac patch 1.9.15. 7.2.1 has been statically checked: all 14,190 edits placed and all patched scripts compile; it has not been run on Windows here. Wi-Fi/Bluetooth phone audio and the watcher are unchanged."
 }

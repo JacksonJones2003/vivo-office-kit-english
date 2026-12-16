@@ -16,6 +16,8 @@ and the phone mirroring and PC mode windows.
 
 > **New in 1.9.15:** full English for vivo Office Kit 7.2.1, including the calendar, settings help, albums, recorder, and connection guide. The month calendar now hides the Chinese lunar date annotations and shows Gregorian dates with English solar terms and festivals.
 
+> **Windows:** the Windows patch now includes the same 7.2.1 translation (test build, statically checked). See the [Windows README](windows/README.md) and the [Windows releases](https://github.com/JacksonJones2003/vivo-office-kit-english/releases?q=windows&expanded=true).
+
 ## Install on Mac
 
 You need the China edition of vivo Office Kit already installed from vivo's own installer.

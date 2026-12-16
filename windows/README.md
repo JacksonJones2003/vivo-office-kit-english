@@ -5,7 +5,7 @@ Turns the China edition of vivo Office Kit (pcsuite) for Windows into English: t
 This is the Windows version of the patch in [vivo-office-kit-english](https://github.com/JacksonJones2003/vivo-office-kit-english). It uses the same translations as the Mac version, carried over to the Windows build of the app.
 
 > [!IMPORTANT]
-> - **This is a test build.** It has been checked against copies of vivo Office Kit 7.0.5 and 7.0.6 for Windows (China edition): the patched app archive is read by vivo's own Electron, and every script in it compiles. 7.0.6 has been used as the installed app.
+> - **This is a test build.** It has been checked against copies of vivo Office Kit 7.0.5 and 7.0.6 for Windows (China edition): the patched app archive is read by vivo's own Electron, and every script in it compiles. 7.0.6 has been used as the installed app. The 7.2.1 patch has been checked statically: all 14,190 translations are placed, every patched script compiles, and no Chinese remains that the Mac 7.2.1 patch does not also keep; it has not been run on Windows here.
 > - This project was made entirely by **Claude**, an AI model made by Anthropic: the analysis, the translations, the installer and this README. No human has reviewed the code or the translations line by line.
 > - It is unofficial and not affiliated with or endorsed by vivo. Use it at your own risk.
 
@@ -101,15 +101,15 @@ Run the installer again and click **Restore Chinese**. This also turns off autom
 
 | Your copy | Mode | What you get |
 |---|---|---|
-| 7.0.5 or 7.0.6 for Windows, China edition | Full | All of the above. Most of the app's 66 translated files are identical to the Mac build. For the 17 or 18 that differ, every Mac translation was carried over. |
+| 7.0.5, 7.0.6, or 7.2.1 for Windows, China edition | Full | All of the above. For 7.0.5/7.0.6, 66 translated files (most identical to Mac). For 7.2.1, 73 translated files: 49 identical to the Mac build, 24 carried over. |
 | Any other version where the language lock can still be found | Basic | vivo's own built-in English is switched on. Chinese text written directly in the code is left alone, so some screens stay Chinese. Untested. |
 | A version where the lock cannot be found | None | The installer says so and changes nothing. |
 
 ## For maintainers: how the Windows translation was made
 
-- `patch\edits.dat` holds the Mac edit lists, plus Windows lists for the 18 files whose Windows build differs. Each list is keyed by the original file's SHA-256, so the right one is chosen automatically.
+- `patch\edits.dat` holds the Mac edit lists, plus Windows lists for the 18 files whose Windows build differs for 7.0.5/7.0.6 (and 24 for 7.2.1). Each list is keyed by the original file's SHA-256, so the right one is chosen automatically.
 - **How the Windows lists were built:** each Mac edit was located in the Windows file by its surrounding text, using vivo's Mac build of the same version as the reference. Windows writes `\r\n` where the Mac build writes `\n` in a few template strings.
-- **Checks:** all 3,567 edits were placed. No Chinese text remains on Windows that the patched Mac build does not also keep.
+- **Checks:** For 7.0.5/7.0.6, all 3,567 edits were placed. For 7.2.1, all 14,190 edits were placed. No Chinese text remains on Windows that the patched Mac build does not also keep.
 - **To publish:**
   1. Bump `PATCH_VERSION` in `patcher.ps1`.
   2. Zip the `windows` folder and attach it to a GitHub release tagged `windows-vX.Y.Z`. Untick **Set as the latest release**, because installed Mac apps link to the latest release.
