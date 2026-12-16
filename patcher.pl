@@ -22,7 +22,7 @@ use JSON::PP;
 use File::Basename qw(dirname);
 use Cwd qw(abs_path);
 
-my $PATCH_VERSION = '1.9.19';
+my $PATCH_VERSION = '1.10.0';
 my $BLOCK  = 4 * 1024 * 1024;
 my $MARK   = ";(function(){try{\n/* English patch";   # start of patch/main_prefix.js
 my $DIST   = 'dist/electron';
@@ -212,7 +212,7 @@ sub refresh_prefix {
     my ($c) = @_;
     return $c unless index($c, $MARK) == 0;
     my $end = index($c, "\nmodule.exports=");
-    return $c if $end < 0 || $end > 50000;
+    return $c if $end < 0 || $end > 300000;
     my $p = slurp("$pdir/main_prefix.js"); $p =~ s/\n+\z//;
     return $p . substr($c, $end);
 }

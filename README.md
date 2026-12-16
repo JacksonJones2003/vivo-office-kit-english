@@ -14,7 +14,7 @@ and the phone mirroring and PC mode windows.
 >   back into Chinese until you run the installer again.
 > - It is unofficial and not affiliated with or endorsed by vivo. Use it at your own risk.
 
-> **New in 1.9.19:** full English for vivo Office Kit 7.2.1, including the calendar, settings help, albums, recorder, connection guide, and the separate **Remote PC** helper under Tools. The month calendar hides the Chinese lunar date annotations and shows Gregorian dates with English solar terms and festivals.
+> **New in 1.10.0:** **Google Photos replaces the visible Albums feature on Mac.** A Google Photos card and sidebar entry open the real Google Photos site in installed Chrome or Edge with a dedicated persistent profile, with an in-app loading screen. Also includes the full English translation for vivo Office Kit 7.2.1, the English Remote PC helper, and the calendar fixes from 1.9.19.
 
 > **Windows:** the Windows patch also includes the 7.2.1 translation and English Remote PC helper (test build, statically checked). See the [Windows README](windows/README.md) and the [Windows releases](https://github.com/JacksonJones2003/vivo-office-kit-english/releases?q=windows&expanded=true).
 
@@ -115,10 +115,22 @@ The patch adds an **iCloud Photos** item to the **File Manager** sidebar (under 
 - The grid lists the newest photos first, with older ones below.
 - **View a photo full-size:** click the photo itself (not its checkmark) in the grid. The viewer fills the app window; use **‹ ›** or the arrow keys to move, **Esc** or **Close** to return, and **Select**/**Download** for the current photo. The checkmark on a thumbnail selects it without opening it.
 - Select photos with their checkmarks and click **Download selected**. Files go to `~/Pictures/iCloud Photos`. Live photos download the still image; videos download the video.
-- **Getting them into the app's Albums:** after downloading, drag them into **Albums**, or use **File Manager** to copy them to the phone's `Pictures`/`DCIM` folder.
+- **Getting them onto your phone:** use **File Manager** to copy downloaded photos to the phone's `Pictures`/`DCIM` folder (the old Albums UI is replaced by Google Photos in this release).
 - The viewer uses the largest available JPEG; full-size HEIC originals are converted with macOS `sips`.
 - This uses iCloud's private web API through pyicloud, not an Apple-supported API. It can break when Apple changes iCloud; the panel shows the error instead of failing silently.
 - **Requirements:** Python 3 (the Xcode Command Line Tools provide it) and network access for the one-time pyicloud install. If setup fails, the button shows an error and the rest of the app is unaffected.
+
+## Google Photos instead of Albums (Mac)
+
+This release replaces vivo's built-in **Albums** interface on Mac with **Google Photos**:
+
+- The native **Albums** sidebar item, home card and `#/album` pages are hidden/redirected to Home. A **Google Photos** sidebar entry and a Google Photos card on Home take their place.
+- Clicking either immediately shows a Google Photos-styled loading screen in OfficeKit (animated pinwheel, shimmering library skeleton, “Opening Google Photos”, progress bar).
+- A real installed **Google Chrome** (or Edge/Chromium/Brave, falling back to your default browser) opens the real [Google Photos sign-in page](https://photos.google.com/login) in standalone `--app` mode with a dedicated persistent profile under Electron's userData folder (`google-photos-browser`), so sign-in survives restarts and your everyday browser profile is not touched.
+- After sign-in Chrome shows your own Google Photos library. The patch never sees or receives your Google password. When the browser window opens, the loading screen is replaced by a short “opened in a separate browser window” notice.
+- **macOS limitation:** Google blocks sign-in inside Electron's embedded browser (“This browser or app may not be secure”), and macOS does not provide the safe cross-process window reparenting used by the Windows patch. On Mac, Google Photos therefore stays in its own real Chrome/Edge window rather than docked inside OfficeKit. Windows v1.13+ has the experimental in-app docking; Mac has the same replacement UI, loading feedback, persistent sign-in and real Google Photos library.
+- Only the visible Albums UI is replaced. vivo's dormant phone-album/backup code is left in place.
+- This is not an official Google Photos API integration; Google controls sign-in availability and may change its site. Google Photos and the Google Photos logo are trademarks of Google LLC. This project is unofficial and is not affiliated with or endorsed by Google.
 
 ## Checking for patch updates from inside the app
 
@@ -239,7 +251,7 @@ after. In both modes the rebuilt archive is read back and verified before it rep
 | `watcher/setup-watcher.sh` | Turns automatic re-patching on or off. |
 | `watcher/reapply.sh` | What the background helper runs after a vivo update, including the update check. |
 | `latest.json` | The newest release of this patch and the vivo versions it fully supports. Read by the helper (updates) and by the patched app (the line under vivo's update window). |
-| `patch/main_prefix.js` | Small startup script added to the app for the mirroring and sign-in language fixes, the iCloud Photos button/menu, and the update check. |
+| `patch/main_prefix.js` | Startup script injected into the app for the mirroring/sign-in language fixes, iCloud Photos button/menu, the Google Photos replacement UI and launcher, and the update check. |
 | `icloud-photos/service.py` | Local iCloud service (pyicloud): sign-in, 2FA, photo list, thumbnails, downloads. |
 | `icloud-photos/ui.html` | The iCloud Photos panel shown inside the app. |
 | `icloud-photos/setup.sh` | Installs the service and its Python environment. |
