@@ -1,7 +1,7 @@
 {
-  "version": "1.11.1",
-  "zip_url": "https://github.com/JacksonJones2003/vivo-office-kit-english/releases/download/windows-v1.11.1/vivo-office-kit-english-windows-v1.11.1.zip",
-  "zip_sha256": "20f923ce99daa6c4da3cc17a6d1e5e2c13ddb7076322ebebd8636e57e99d2a0e",
+  "version": "1.11.2",
+  "zip_url": "https://github.com/JacksonJones2003/vivo-office-kit-english/releases/download/windows-v1.11.2/vivo-office-kit-english-windows-v1.11.2.zip",
+  "zip_sha256": "c02d607725661da91bf9e0e4f8ffdeba150c7d39d4277218a7b5d48c2593db94",
   "full_versions": ["7.0.5", "7.0.6", "7.2.1"],
-  "notes": "Test build. Full English for vivo Office Kit 7.2.1 for Windows (plus 7.0.5/7.0.6), carrying over the same calendar, settings, albums, recorder, and connection translations as Mac patch 1.9.19. The separate Remote PC helper is now English too (built-in English and English permission-guide media). 7.2.1 has been statically checked: all 14,190 edits placed and all patched scripts compile; it has not been run on Windows here. Wi-Fi/Bluetooth phone audio and the watcher are unchanged."
+  "notes": "Calendar fix for the older Windows builds: 7.0.5 and 7.0.6 now hide the generated Chinese lunar annotations in the home, week and month calendars and show English solar terms and holidays, with English weekday names and a Gregorian year view. Also fixes patcher state detection when built from a Windows CRLF checkout. 7.2.1, Remote PC, phone audio and the watcher are unchanged."
 }
