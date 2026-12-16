@@ -1,7 +1,7 @@
 {
-  "version": "1.12.1",
-  "zip_url": "https://github.com/JacksonJones2003/vivo-office-kit-english/releases/download/windows-v1.12.1/vivo-office-kit-english-windows-v1.12.1.zip",
-  "zip_sha256": "ccdf2407817e4c06383ebea2f9684202b3deb4c416fad73c1561bfcad75fe690",
+  "version": "1.12.3",
+  "zip_url": "https://github.com/JacksonJones2003/vivo-office-kit-english/releases/download/windows-v1.12.3/vivo-office-kit-english-windows-v1.12.3.zip",
+  "zip_sha256": "2d829c875ee6e17357e41b703322defd7d6830c71ba8006104ccd538077ffbdf",
   "full_versions": ["7.0.5", "7.0.6", "7.2.1"],
-  "notes": "Windows v1.12.1 replaces the visible Albums feature with Google Photos. The native Albums sidebar item, home card and routes are hidden; a Google Photos sidebar entry and home card open the real Google Photos sign-in page in a separate window, with a persistent session so sign-in survives restarts. After signing in, Google Photos displays your library. The patch never handles your Google password. This is an embedded website, not an official Google API integration, and vivo's dormant phone-album sync code is left in place. Includes all English calendar and home-card fixes from v1.11.4."
+  "notes": "Windows v1.12.3 replaces the visible Albums feature with Google Photos. The native Albums sidebar item, home card and routes are hidden; a Google Photos sidebar entry and home card open the real Google Photos sign-in page in a standalone installed Chrome (or Edge) app window. Google rejects sign-in inside Electron's embedded browser, so this uses a real browser with a dedicated persistent profile at %APPDATA%\\pcsuite\\google-photos-browser; sign-in survives restarts and your everyday browser profile is not touched. After signing in, Google Photos displays your library. The patch never handles your Google password. This is not an official Google API integration, and vivo's dormant phone-album sync code is left in place. Includes all English calendar and home-card fixes from v1.11.4."
 }
