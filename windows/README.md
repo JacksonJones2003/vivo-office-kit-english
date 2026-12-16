@@ -6,6 +6,7 @@ This is the Windows version of the patch in [vivo-office-kit-english](https://gi
 
 > [!IMPORTANT]
 > - **This is a test build.** It has been checked against copies of vivo Office Kit 7.0.5 and 7.0.6 for Windows (China edition): the patched app archive is read by vivo's own Electron, and every script in it compiles. 7.0.6 has been used as the installed app. The 7.2.1 patch has been checked statically: all 14,190 translations are placed, every patched script compiles, and no Chinese remains that the Mac 7.2.1 patch does not also keep; it has not been run on Windows here. The 7.2.1 patch also switches the separate Remote PC helper to its built-in English and English guide media.
+> - The 7.0.5 and 7.0.6 patch also backports the calendar fixes from the 7.2.1 patch: the home, week and month calendars show Gregorian dates with English solar terms and holidays instead of the generated Chinese lunar annotations, and the year view uses English weekday names.
 > - This project was made entirely by **Claude**, an AI model made by Anthropic: the analysis, the translations, the installer and this README. No human has reviewed the code or the translations line by line.
 > - It is unofficial and not affiliated with or endorsed by vivo. Use it at your own risk.
 
@@ -108,6 +109,7 @@ Run the installer again and click **Restore Chinese**. This also turns off autom
 ## For maintainers: how the Windows translation was made
 
 - `patch\edits.dat` holds the Mac edit lists, plus Windows lists for the 18 files whose Windows build differs for 7.0.5/7.0.6 (and 24 for 7.2.1). Each list is keyed by the original file's SHA-256, so the right one is chosen automatically.
+- `patch\calendar_extra.tsv` is applied after those checksum-verified edits. It carries the calendar improvements that were added to the 7.2.1 lists but never backported to the older 7.0.x lists: English names for the 24 solar terms and Western observances, hiding the library-generated Chinese lunar-day labels, and English weekday names/hidden lunar decoration in the year view. Each entry is an exact old-text match and is skipped when that text is absent.
 - **How the Windows lists were built:** each Mac edit was located in the Windows file by its surrounding text, using vivo's Mac build of the same version as the reference. Windows writes `\r\n` where the Mac build writes `\n` in a few template strings.
 - **Checks:** For 7.0.5/7.0.6, all 3,567 edits were placed. For 7.2.1, all 14,190 edits were placed. No Chinese text remains on Windows that the patched Mac build does not also keep.
 - **Remote PC helper:** `patcher.ps1` also patches `vivoControl\resources\app.asar` (the separate Remote PC helper): it switches the helper's built-in language to English, uses the English permission-guide media, and keeps a backup for restore.

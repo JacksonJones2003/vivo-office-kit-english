@@ -19,9 +19,9 @@ Set-StrictMode -Off
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Web.Extensions
 
-$PATCH_VERSION = '1.11.1'
+$PATCH_VERSION = '1.11.2'
 $BLOCK  = 4 * 1024 * 1024
-$MARK   = ";(function(){try{`n/* English patch"   # start of patch\main_prefix.js
+$MARK   = ";(function(){try{"   # start of patch\main_prefix.js (the next line is the comment)
 $DIST   = 'dist/electron'
 $RENDER = @('renderer.js', 'child-window.js', 'module-share-preview.js')
 $Lat    = [Text.Encoding]::GetEncoding(28591)       # bytes <-> chars 1:1, so offsets stay byte offsets
@@ -196,7 +196,7 @@ function Load-Edits {
 
 # ---------------------------------------------------------------- per-file patching
 # The startup script baked into an edit list may be older than patch\main_prefix.js: always install the current one.
-function Prefix-Text { $p = Slurp (Join-Path $Patch 'main_prefix.js'); return $p.TrimEnd("`r", "`n") }
+function Prefix-Text { $p = Slurp (Join-Path $Patch 'main_prefix.js'); return ($p.Replace("`r`n", "`n")).TrimEnd("`r", "`n") }
 function Refresh-Prefix([string]$c) {
     if (-not $c.StartsWith($MARK, [StringComparison]::Ordinal)) { return $c }
     $end = $c.IndexOf("`nmodule.exports=", [StringComparison]::Ordinal)
@@ -210,6 +210,33 @@ function Apply-Exact([string]$o, $e) {
     $n = $sb.ToString()
     if ($n.Length -eq $e.nsize -and (Sha-Str $n) -eq $e.nsha) { return $n }
     return $null
+}
+# Extra calendar translations for the older 7.0.x Windows builds. The 7.2.1 patch already
+# carries these; the old edit lists stopped before translating the lunar data and before
+# hiding the generated Chinese lunar-day annotations. Kept separately so the original
+# checksum-verified edit lists stay untouched and other versions simply match nothing.
+$script:CalendarCache = $null
+function Load-CalendarExtras {
+    if ($script:CalendarCache) { return $script:CalendarCache }
+    $by = @{}
+    $path = Join-Path $Patch 'calendar_extra.tsv'
+    if (-not (Test-Path -LiteralPath $path)) { $script:CalendarCache = $by; return $by }
+    foreach ($line in [IO.File]::ReadLines($path)) {
+        if (-not $line -or $line.StartsWith('#')) { continue }
+        $f = $line.Split("`t")
+        if ($f.Length -ne 3) { Fail 1 'Unrecognised calendar patch data file' }
+        if (-not $by.ContainsKey($f[0])) { $by[$f[0]] = New-Object Collections.ArrayList }
+        [void]$by[$f[0]].Add(@($Lat.GetString([Convert]::FromBase64String($f[1])), $Lat.GetString([Convert]::FromBase64String($f[2]))))
+    }
+    $script:CalendarCache = $by; return $by
+}
+function Apply-CalendarExtras([string]$rel, [string]$c) {
+    $by = Load-CalendarExtras
+    if (-not $by.ContainsKey($rel)) { return $c }
+    foreach ($r in $by[$rel]) {
+        if ($c.IndexOf($r[0], [StringComparison]::Ordinal) -ge 0) { $c = $c.Replace($r[0], $r[1]) }
+    }
+    return $c
 }
 $W = '[A-Za-z0-9_$]+'
 function Sub([ref]$c, [string]$pat, [string]$rep) {   # global regex replace; returns the number of replacements
@@ -288,7 +315,13 @@ function Plan($hdr) {
         $name = $rel.Split('/')[-1]
         $e = $null; if ($edits.ContainsKey($rel)) { $e = $edits[$rel][(Sha-Str $o)] }   # edit list for this exact file version, if we have one
         $n = $null
-        if ($e -and -not $env:VOK_FORCE_BASIC) { $n = Apply-Exact $o $e; if ($null -ne $n -and $name -eq 'main.js') { $n = Refresh-Prefix $n } }
+        if ($e -and -not $env:VOK_FORCE_BASIC) {
+            $n = Apply-Exact $o $e
+            if ($null -ne $n) {
+                $n = Apply-CalendarExtras $rel $n
+                if ($name -eq 'main.js') { $n = Refresh-Prefix $n }
+            }
+        }
         if ($null -ne $n) { $full++; if ($name -eq 'renderer.js') { $coreR = $true }; if ($name -eq 'main.js') { $coreM = $true } }
         else {
             $r = Apply-Basic $name $o
