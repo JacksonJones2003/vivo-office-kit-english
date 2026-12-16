@@ -8,7 +8,7 @@
 #   perl patcher.pl version   (version of this patch)
 #
 # Each file inside the archive is handled on its own:
-#   full  - the file is byte-for-byte one this patch was built from (7.0.5 or 7.0.6): the exact,
+#   full  - the file is byte-for-byte one this patch was built from (7.0.5, 7.0.6 or 7.2.1): the exact,
 #           checksum-verified edit list for that version in patch/edits.dat is applied.
 #   basic - the file differs (another version): the language lock is found by pattern and removed,
 #           which switches the app to vivo's own built-in English. Untested on other versions.
@@ -22,7 +22,7 @@ use JSON::PP;
 use File::Basename qw(dirname);
 use Cwd qw(abs_path);
 
-my $PATCH_VERSION = '1.9.8';
+my $PATCH_VERSION = '1.9.15';
 my $BLOCK  = 4 * 1024 * 1024;
 my $MARK   = ";(function(){try{\n/* English patch";   # start of patch/main_prefix.js
 my $DIST   = 'dist/electron';

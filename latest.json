@@ -1,10 +1,11 @@
 {
-  "version": "1.9.8",
-  "zip_url": "https://github.com/JacksonJones2003/vivo-office-kit-english/releases/download/v1.9.8/vivo-office-kit-english-mac-v1.9.8.zip",
-  "zip_sha256": "27d1144317bd7385dd6020276e9de14474cefa4ded75afe5b2e46b7a6ffd28c5",
+  "version": "1.9.15",
+  "zip_url": "https://github.com/JacksonJones2003/vivo-office-kit-english/releases/download/v1.9.15/vivo-office-kit-english-mac-v1.9.15.zip",
+  "zip_sha256": "6e49efccc2dc04139fe7e7528eee446495295c331f35a8da7aef8bbe345997aa",
   "full_versions": [
     "7.0.5",
-    "7.0.6"
+    "7.0.6",
+    "7.2.1"
   ],
-  "notes": "Phone alarms from the vivo Clock app now arrive as native macOS notifications, and cancelling or snoozing the alarm on the phone updates the Mac notification. iCloud Photos in the File Manager, newest-first, full-size viewer; global iCloud Calendar endpoint; all previous English fixes. Full English for vivo Office Kit 7.0.5 and 7.0.6. Timer-to-Clock sync is not included (macOS blocks third-party Clock timers)."
+  "notes": "Full English for vivo Office Kit 7.2.1 (and 7.0.5/7.0.6), including the calendar, settings help, albums, recorder, and connection guide. The month calendar hides the Chinese lunar date annotations and shows Gregorian dates with English solar terms and festivals. All previous features remain: iCloud Photos in File Manager, the global iCloud Calendar endpoint, English helper windows, and phone alarm notifications. Timer-to-Clock sync is still not included (macOS blocks third-party Clock timers)."
 }

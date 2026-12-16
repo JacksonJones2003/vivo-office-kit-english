@@ -8,11 +8,13 @@ and the phone mirroring and PC mode windows.
 > [!IMPORTANT]
 > - **This project was made entirely by Claude, an AI model made by Anthropic** — the analysis, the
 >   translations, the installer and this README. No human has reviewed the code or the translations line by line.
-> - **It has only been tested with versions 7.0.5 and 7.0.6 for Apple silicon, China edition**
+> - **It has been tested with versions 7.0.5, 7.0.6, and 7.2.1 for Apple silicon, China edition**
 >   (`pcsuite_setup_v7.0.x-arm64-cn`). **It is not confirmed to work on any other or future release.** On other
 >   versions the installer falls back to an untested basic mode (see below), and an app update will put the app
 >   back into Chinese until you run the installer again.
 > - It is unofficial and not affiliated with or endorsed by vivo. Use it at your own risk.
+
+> **New in 1.9.15:** full English for vivo Office Kit 7.2.1, including the calendar, settings help, albums, recorder, and connection guide. The month calendar now hides the Chinese lunar date annotations and shows Gregorian dates with English solar terms and festivals.
 
 ## Install on Mac
 
@@ -161,7 +163,7 @@ The installer looks at each file inside your copy of the app and picks a mode by
 
 | Your copy | Mode | What you get |
 | --- | --- | --- |
-| 7.0.5 or 7.0.6 (the files match the ones the patch was built from) | **Full** | Everything listed under "What it does". 7.0.5 was tested in use; 7.0.6 has so far only been checked on a copy of the app. |
+| 7.0.5, 7.0.6, or 7.2.1 (the files match the ones the patch was built from) | **Full** | Everything listed under "What it does". 7.0.5 and 7.2.1 were tested in use; 7.0.6 has so far only been checked on a copy of the app. |
 | Any other version where the language lock can still be found | **Basic** | vivo's own built-in English is switched on, plus the sign-in and mirroring fixes where their code is found. Chinese text written directly in the code is left alone, so some screens stay Chinese. **Untested.** |
 | A version where the lock cannot be found | None | The installer says so and changes nothing. |
 
@@ -206,9 +208,11 @@ after. In both modes the rebuilt archive is read back and verified before it rep
 
 - Tested lightly, on one Mac, by one person. The main window and the mirroring window were seen in English;
   most screens have not been clicked through. If something breaks, restore and open an issue.
-- Left in Chinese on purpose: lunar-calendar terms, names of Chinese third-party apps, AI prompt templates sent
-  to vivo's servers, some one-character sentence fragments, words the app compares against data from the phone
-  (for example the album names 相机 and 视频), and anything the phone or vivo's servers send in Chinese.
+- Left in Chinese on purpose: names of Chinese third-party apps, AI prompt templates sent to vivo's servers,
+  some one-character sentence fragments, words the app compares against data from the phone (for example the
+  album names 相机 and 视频), and anything the phone or vivo's servers send in Chinese. The month calendar now
+  hides its lunar date annotations instead of translating them; it shows Gregorian dates and English solar
+  terms and festivals.
 - Some sentences assembled from fragments read stiffly.
 - For about 12 seconds after a mirroring or PC mode window opens, the app reports itself as the international
   edition. Pairing a new device in that moment might fail once; retry.
@@ -229,7 +233,7 @@ after. In both modes the rebuilt archive is read back and verified before it rep
 | `Install English Patch.command` | Double-clickable launcher for the installer. |
 | `install.sh` | The installer dialogs (install, reinstall, restore). |
 | `patcher.pl` | Does the work: `perl patcher.pl status`, `install` or `restore`. |
-| `patch/edits.dat` | The exact edit lists for 7.0.5 and 7.0.6 (full mode). |
+| `patch/edits.dat` | The exact edit lists for 7.0.5, 7.0.6, and 7.2.1 (full mode). |
 | `watcher/setup-watcher.sh` | Turns automatic re-patching on or off. |
 | `watcher/reapply.sh` | What the background helper runs after a vivo update, including the update check. |
 | `latest.json` | The newest release of this patch and the vivo versions it fully supports. Read by the helper (updates) and by the patched app (the line under vivo's update window). |
