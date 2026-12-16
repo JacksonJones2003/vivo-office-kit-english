@@ -1,7 +1,7 @@
 {
-  "version": "1.11.3",
-  "zip_url": "https://github.com/JacksonJones2003/vivo-office-kit-english/releases/download/windows-v1.11.3/vivo-office-kit-english-windows-v1.11.3.zip",
-  "zip_sha256": "6b125b11436ac34906c89a74417b1ae9181d9ccf4199e3dca3c0251d9c815b0a",
+  "version": "1.11.4",
+  "zip_url": "https://github.com/JacksonJones2003/vivo-office-kit-english/releases/download/windows-v1.11.4/vivo-office-kit-english-windows-v1.11.4.zip",
+  "zip_sha256": "cfbcaec1d8a3a350c474326e83a9298d969a847beb69c1ec3b2e1acfc974dfd3",
   "full_versions": ["7.0.5", "7.0.6", "7.2.1"],
-  "notes": "Calendar fix for the older Windows builds: 7.0.5 and 7.0.6 now hide the generated Chinese lunar annotations in the home, week and month calendars, show English solar terms and holidays, and use English for the Year / Month / Week / Event tabs, Today tooltip, weekday names and Gregorian year view. Also fixes patcher state detection when built from a Windows CRLF checkout. 7.2.1, Remote PC, phone audio and the watcher are unchanged."
+  "notes": "Follow-up for vivo Office Kit 7.0.5 and 7.0.6 on Windows: home cards now show complete English messages instead of mixed Chinese/English text such as 无Notes or 开启同步，View云端Albums. Empty states read No notes, No albums, No recordings, No events and No to-dos. Also includes the calendar fixes from v1.11.2/v1.11.3 (hidden lunar annotations, English solar terms, holidays, tabs and tooltip). 7.2.1, Remote PC, phone audio and the watcher are unchanged."
 }
