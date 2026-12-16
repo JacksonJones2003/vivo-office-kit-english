@@ -236,7 +236,9 @@ var GPAGE=function(){
     var isAlbum=function(){return /^#\/album(?:\/|$|\?)/.test(location.hash||"")};
     var open=function(ev){
       if(ev){try{ev.preventDefault();ev.stopPropagation()}catch(e){}}
-      try{console.log(OPEN)}catch(e){}
+      var inset=0;
+      try{var side=document.querySelector(".left-sidebar");if(side){var r=side.getBoundingClientRect();if(r.width>0&&r.right>0)inset=Math.ceil(r.right)}}catch(e){}
+      try{console.log(OPEN+(inset?":"+inset:""))}catch(e){}
     };
     var keyOpen=function(ev){if(!ev)return;var k=ev.key||ev.code||"";if(k==="Enter"||k===" "||k==="Spacebar"||k==="Space"){open(ev)}};
     var bind=function(el){if(!el||el.__vokGPBound)return;el.__vokGPBound=true;el.addEventListener("click",open);el.addEventListener("keydown",keyOpen)};
@@ -270,7 +272,7 @@ var GPAGE=function(){
       card=document.createElement("div");
       card.id=CARD_ID;card.setAttribute("role","button");card.setAttribute("tabindex","0");card.setAttribute("aria-label","Open Google Photos");
       card.innerHTML='<div class="vok-gp-orb vok-gp-orb-a"></div><div class="vok-gp-orb vok-gp-orb-b"></div>'+
-        '<div class="vok-gp-home-head"><div class="vok-gp-home-mark">'+PIN+'</div><span class="vok-gp-home-name">Google Photos</span><span class="vok-gp-home-tag">Opens in a new window <span aria-hidden="true">↗</span></span></div>'+
+        '<div class="vok-gp-home-head"><div class="vok-gp-home-mark">'+PIN+'</div><span class="vok-gp-home-name">Google Photos</span><span class="vok-gp-home-tag">Opens in OfficeKit <span aria-hidden="true">↗</span></span></div>'+
         '<div class="vok-gp-home-body"><div class="vok-gp-home-hero">'+PIN+'</div><div class="vok-gp-home-title">Your memories, all in one place.</div><div class="vok-gp-home-copy">Sign in with your Google Account to browse your photos, albums and memories in Google Photos.</div><div class="vok-gp-home-cta">Open Google Photos <span class="vok-gp-home-arrow" aria-hidden="true">→</span></div></div>'+
         '<div class="vok-gp-home-foot"><span>Sign in with your Google Account</span><span class="vok-gp-dot"></span><span>Stays signed in</span></div>';
       host.appendChild(card);card.__vokGPBound=false;bind(card);
@@ -286,6 +288,7 @@ var GPAGE=function(){
     };
     window.__vokGPRender=render;window.__vokGPOpen=open;
     window.addEventListener("hashchange",function(){render();setTimeout(render,40)});
+    try{document.addEventListener("click",function(ev){try{var t=ev.target;if(t&&t.closest&&t.closest(".left-sidebar .menu-item")&&!t.closest(".vok-gp-nav"))console.log("__VOK_GOOGLE_PHOTOS_CLOSE__")}catch(e){}},true)}catch(e){}
     try{new MutationObserver(function(){if(window.__vokGPT){return}window.__vokGPT=setTimeout(function(){window.__vokGPT=null;render()},70)}).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
     setInterval(render,1500);
     render();
@@ -362,10 +365,13 @@ var audioMsg=function(c){if(c==="toggle")audioToggle();else if(c==="stop")audioS
 /* Google Photos replaces the visible Albums feature on Windows. Google rejects sign-in inside
    Electron's embedded browser ("This browser or app may not be secure"), so open the real
    Google Photos sign-in page through an installed browser instead. Edge or Chrome runs in
-   standalone --app mode with a dedicated persistent profile: it looks like its own Google Photos
-   window, is a normal browser to Google, and keeps sign-in cookies across restarts. */
-var gphotosProc=null;
+   standalone --app mode with a dedicated persistent profile: it is a normal browser to Google
+   and keeps sign-in cookies across restarts. An experimental helper then docks that real browser
+   window inside OfficeKit's window (beside its sidebar); if docking fails, the standalone window
+   remains usable as a fallback. */
+var gphotosProc=null,gphotosDock=null,gphotosDocked=false,gphotosOwner=null;
 var gphotosUrl="https://photos.google.com/login?hl=en";
+var GPDOCK_PS=path.join(process.resourcesPath,"english-patch-google-photos-dock.ps1");
 var gphotosBrowser=function(){
   var pf=process.env.ProgramFiles||"C:\\Program Files";
   var pf86=process.env["ProgramFiles(x86)"]||"C:\\Program Files (x86)";
@@ -375,23 +381,54 @@ var gphotosBrowser=function(){
   for(var i=0;i<c.length;i++){try{if(fs.existsSync(c[i]))return c[i]}catch(e){}}
   return "";
 };
-var openGooglePhotos=function(){
+var stopGooglePhotosDock=function(){
+  var active=gphotosDocked||(gphotosDock&&gphotosDock.exitCode===null);
+  gphotosDocked=false;
+  try{if(gphotosDock&&gphotosDock.exitCode===null)gphotosDock.kill()}catch(e){}
+  gphotosDock=null;
+  if(active){
+    try{if(gphotosProc&&gphotosProc.exitCode===null)gphotosProc.kill()}catch(e){}
+    gphotosProc=null;
+  }
+};
+var startGooglePhotosDock=function(owner,insetCss){
   try{
+    if(!owner||owner.isDestroyed()||!gphotosProc||gphotosProc.exitCode!==null)return;
+    if(!fs.existsSync(GPDOCK_PS))return;
+    var h=owner.getNativeWindowHandle(),hval=h.length>=8?h.readBigUInt64LE(0).toString():String(h.readUInt32LE(0));
+    var factor=1;try{factor=el.screen.getDisplayMatching(owner.getBounds()).scaleFactor||1}catch(e){}
+    var inset=Math.max(0,Math.round((insetCss||149)*factor));
+    var topClip=Math.round(34*factor);
+    var hp=spawn.call(cp,PS_EXE,["-NoProfile","-NonInteractive","-ExecutionPolicy","Bypass","-WindowStyle","Hidden","-File",GPDOCK_PS,"-Parent",hval,"-ChildPid",String(gphotosProc.pid),"-Inset",String(inset),"-TopClip",String(topClip),"-TimeoutSeconds","20"],{windowsHide:true,stdio:["ignore","pipe","ignore"]});
+    gphotosDock=hp;
+    var got="";
+    hp.stdout.setEncoding("utf8");
+    hp.stdout.on("data",function(d){got+=d;if(gphotosDock===hp&&got.indexOf("DOCKED")>=0){gphotosDocked=true;got=""}});
+    hp.on("exit",function(){if(gphotosDock===hp){gphotosDock=null;gphotosDocked=false}});
+    hp.on("error",function(){if(gphotosDock===hp){gphotosDock=null;gphotosDocked=false}});
+  }catch(e){gphotosDock=null;gphotosDocked=false}
+};
+var openGooglePhotos=function(sourceWc,insetCss){
+  try{
+    if(gphotosDocked)return;
     if(gphotosProc&&gphotosProc.exitCode===null)return;
     var browser=gphotosBrowser();
     if(!browser){el.shell.openExternal(gphotosUrl);return;}
     var profile=path.join(el.app.getPath("userData"),"google-photos-browser");
     var args=["--app="+gphotosUrl,"--user-data-dir="+profile,"--window-size=1280,900","--no-first-run","--no-default-browser-check","--disable-extensions","--disable-component-update"];
-    gphotosProc=spawn.call(cp,browser,args,{detached:true,stdio:"ignore",windowsHide:false});
-    gphotosProc.on("error",function(){gphotosProc=null;try{el.shell.openExternal(gphotosUrl)}catch(e){}});
-    gphotosProc.on("exit",function(){gphotosProc=null});
-    gphotosProc.unref();
+    gphotosOwner=sourceWc?el.BrowserWindow.fromWebContents(sourceWc):null;
+    var gp=spawn.call(cp,browser,args,{detached:true,stdio:"ignore",windowsHide:false});
+    gphotosProc=gp;
+    gp.on("error",function(){if(gphotosProc===gp){gphotosProc=null;gphotosDocked=false}try{el.shell.openExternal(gphotosUrl)}catch(e){}});
+    gp.on("exit",function(){if(gphotosProc===gp){gphotosProc=null;gphotosDocked=false;try{if(gphotosDock&&gphotosDock.exitCode===null)gphotosDock.kill()}catch(e){}}});
+    gp.unref();
+    startGooglePhotosDock(gphotosOwner,insetCss);
   }catch(e){gphotosProc=null;try{el.shell.openExternal(gphotosUrl)}catch(_){}}
 };
 
-el.app.on("before-quit",function(){audioStop(true)});
+el.app.on("before-quit",function(){audioStop(true);try{stopGooglePhotosDock()}catch(e){}});
 el.app.on("web-contents-created",function(e,wc){wc.on("dom-ready",function(){inject(wc);pushAudio([wc])});wc.on("console-message",function(ev,level,msg){if(!mine(wc))return;
-  if(typeof msg==="string"&&msg.indexOf("__VOK_AUDIO__")===0)audioMsg(msg.slice(13));else if(msg==="__VOK_GOOGLE_PHOTOS__")openGooglePhotos();else if(msg==="__VOK_CHECK_UPDATES__")manualCheck(wc);else if(msg==="__VOK_OPEN_GITHUB__"){try{el.shell.openExternal(REPO_URL)}catch(e){}}})});
+  if(typeof msg==="string"&&msg.indexOf("__VOK_AUDIO__")===0)audioMsg(msg.slice(13));else if(typeof msg==="string"&&msg.indexOf("__VOK_GOOGLE_PHOTOS__")===0){var pcs=msg.split(":");openGooglePhotos(wc,parseInt(pcs[1],10)||149)}else if(msg==="__VOK_GOOGLE_PHOTOS_CLOSE__")stopGooglePhotosDock();else if(msg==="__VOK_CHECK_UPDATES__")manualCheck(wc);else if(msg==="__VOK_OPEN_GITHUB__"){try{el.shell.openExternal(REPO_URL)}catch(e){}}})});
 /* Ask the background helper (if installed) to look for a newer translation now that the app has started. */
 var nudge=function(){wake("launch-request")};
 el.app.whenReady().then(function(){fetchInfo();setInterval(fetchInfo,6*3600*1000);setTimeout(nudge,15000)}).catch(function(){});
