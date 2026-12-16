@@ -403,9 +403,23 @@ var startGooglePhotosDock=function(owner,insetCss){
     gphotosDock=hp;
     var got="";
     hp.stdout.setEncoding("utf8");
-    hp.stdout.on("data",function(d){got+=d;if(gphotosDock===hp&&got.indexOf("DOCKED")>=0){gphotosDocked=true;got=""}});
+    hp.stdout.on("data",function(d){
+      got+=d;
+      if(gphotosDock===hp&&got.indexOf("DOCKED")>=0){gphotosDocked=true;got="";return}
+      if(gphotosDock===hp&&got.indexOf("FAILED no-browser-window")>=0){
+        try{if(gphotosProc&&gphotosProc.exitCode===null)gphotosProc.kill()}catch(e){}
+        gphotosProc=null;
+        try{el.shell.openExternal(gphotosUrl)}catch(e){}
+      }
+    });
     hp.on("exit",function(){if(gphotosDock===hp){gphotosDock=null;gphotosDocked=false}});
-    hp.on("error",function(){if(gphotosDock===hp){gphotosDock=null;gphotosDocked=false}});
+    hp.on("error",function(){
+      if(gphotosDock!==hp)return;
+      gphotosDock=null;gphotosDocked=false;
+      try{if(gphotosProc&&gphotosProc.exitCode===null)gphotosProc.kill()}catch(e){}
+      gphotosProc=null;
+      try{el.shell.openExternal(gphotosUrl)}catch(e){}
+    });
   }catch(e){gphotosDock=null;gphotosDocked=false}
 };
 var openGooglePhotos=function(sourceWc,insetCss){
@@ -416,13 +430,15 @@ var openGooglePhotos=function(sourceWc,insetCss){
     if(!browser){el.shell.openExternal(gphotosUrl);return;}
     var profile=path.join(el.app.getPath("userData"),"google-photos-browser");
     var args=["--app="+gphotosUrl,"--user-data-dir="+profile,"--window-size=1280,900","--no-first-run","--no-default-browser-check","--disable-extensions","--disable-component-update"];
+    var canDock=fs.existsSync(GPDOCK_PS)&&fs.existsSync(PS_EXE);
+    if(canDock)args.push("--window-position=-32000,-32000");
     gphotosOwner=sourceWc?el.BrowserWindow.fromWebContents(sourceWc):null;
     var gp=spawn.call(cp,browser,args,{detached:true,stdio:"ignore",windowsHide:false});
     gphotosProc=gp;
     gp.on("error",function(){if(gphotosProc===gp){gphotosProc=null;gphotosDocked=false}try{el.shell.openExternal(gphotosUrl)}catch(e){}});
     gp.on("exit",function(){if(gphotosProc===gp){gphotosProc=null;gphotosDocked=false;try{if(gphotosDock&&gphotosDock.exitCode===null)gphotosDock.kill()}catch(e){}}});
     gp.unref();
-    startGooglePhotosDock(gphotosOwner,insetCss);
+    if(canDock)startGooglePhotosDock(gphotosOwner,insetCss);
   }catch(e){gphotosProc=null;try{el.shell.openExternal(gphotosUrl)}catch(_){}}
 };
 
