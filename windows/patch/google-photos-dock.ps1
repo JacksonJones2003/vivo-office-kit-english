@@ -1,7 +1,7 @@
 # Docks the app-mode Chrome/Edge window for Google Photos inside vivo Office Kit.
 # Launched by main_prefix.js. This is an experimental Win32 technique: it reparents a
 # real browser window (so Google sign-in keeps working) as a child of OfficeKit's window.
-param([Parameter(Mandatory = $true)][long]$Parent, [Parameter(Mandatory = $true)][int]$ChildPid, [int]$Inset = 149, [int]$TopClip = 33, [int]$TimeoutSeconds = 20)
+param([Parameter(Mandatory = $true)][long]$Parent, [Parameter(Mandatory = $true)][int]$ChildPid, [int]$Inset = 149, [int]$TopClip = 30, [int]$Gutter = 7, [int]$TimeoutSeconds = 20)
 $ErrorActionPreference = 'Stop'
 
 Add-Type -TypeDefinition @'
@@ -20,27 +20,18 @@ public static class VokDock {
     [DllImport("user32.dll", SetLastError = true)] public static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int w, int h, uint flags);
     [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr hWnd, out RECT r);
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT r);
-    [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr hWnd, ref POINT p);
     [DllImport("user32.dll")] public static extern bool IsWindow(IntPtr hWnd);
     [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int cmd);
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
 
     public static void Init() { SetProcessDPIAware(); }
 
-    [StructLayout(LayoutKind.Sequential)]
-    public struct POINT { public int X, Y; }
-    static int offX, offY, borderW, borderH, titleClip, origStyle, origExStyle, origStyleValid;
+    static int gutter, borderW, borderH, titleClip, origStyle, origExStyle, origStyleValid;
 
-    public static bool Dock(IntPtr child, IntPtr parent, int inset, int topClip) {
-        RECT wr, cr;
-        GetWindowRect(child, out wr);
-        GetClientRect(child, out cr);
-        POINT cp = new POINT();
-        ClientToScreen(child, ref cp);
-        offX = cp.X - wr.Left;
-        offY = cp.Y - wr.Top;
-        borderW = (wr.Right - wr.Left) - (cr.Right - cr.Left);
-        borderH = (wr.Bottom - wr.Top) - (cr.Bottom - cr.Top);
+    public static bool Dock(IntPtr child, IntPtr parent, int inset, int topClip, int gutterPx) {
+        gutter = gutterPx;
+        borderW = gutter * 2;
+        borderH = gutter;
         titleClip = topClip;
         const int GWL_STYLE = -16, GWL_EXSTYLE = -20;
         const int WS_POPUP = unchecked((int)0x80000000);
@@ -74,7 +65,7 @@ public static class VokDock {
             if (childRect.Right - childRect.Left == w && childRect.Bottom - childRect.Top == h) return false;
         }
         const uint SWP_NOACTIVATE = 0x0010, SWP_FRAMECHANGED = 0x0020, SWP_SHOWWINDOW = 0x0040;
-        return SetWindowPos(child, IntPtr.Zero, inset - offX, -titleClip - offY, w, h, SWP_NOACTIVATE | SWP_FRAMECHANGED | SWP_SHOWWINDOW);
+        return SetWindowPos(child, IntPtr.Zero, inset - gutter, -titleClip, w, h, SWP_NOACTIVATE | SWP_FRAMECHANGED | SWP_SHOWWINDOW);
     }
 
     public static void ShowStandalone(IntPtr child) {
@@ -109,7 +100,7 @@ if (-not [VokDock]::IsWindow($parentH)) {
 }
 
 try {
-    if (-not [VokDock]::Dock($childH, $parentH, $Inset, $TopClip)) {
+    if (-not [VokDock]::Dock($childH, $parentH, $Inset, $TopClip, $Gutter)) {
         [VokDock]::ShowStandalone($childH)
         [Console]::Out.WriteLine('FAILED set-parent')
         exit 4
