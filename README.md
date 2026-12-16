@@ -14,9 +14,9 @@ and the phone mirroring and PC mode windows.
 >   back into Chinese until you run the installer again.
 > - It is unofficial and not affiliated with or endorsed by vivo. Use it at your own risk.
 
-> **New in 1.9.15:** full English for vivo Office Kit 7.2.1, including the calendar, settings help, albums, recorder, and connection guide. The month calendar now hides the Chinese lunar date annotations and shows Gregorian dates with English solar terms and festivals.
+> **New in 1.9.19:** full English for vivo Office Kit 7.2.1, including the calendar, settings help, albums, recorder, connection guide, and the separate **Remote PC** helper under Tools. The month calendar hides the Chinese lunar date annotations and shows Gregorian dates with English solar terms and festivals.
 
-> **Windows:** the Windows patch now includes the same 7.2.1 translation (test build, statically checked). See the [Windows README](windows/README.md) and the [Windows releases](https://github.com/JacksonJones2003/vivo-office-kit-english/releases?q=windows&expanded=true).
+> **Windows:** the Windows patch also includes the 7.2.1 translation and English Remote PC helper (test build, statically checked). See the [Windows README](windows/README.md) and the [Windows releases](https://github.com/JacksonJones2003/vivo-office-kit-english/releases?q=windows&expanded=true).
 
 ## Install on Mac
 

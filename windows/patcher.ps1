@@ -19,7 +19,7 @@ Set-StrictMode -Off
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Web.Extensions
 
-$PATCH_VERSION = '1.11.0'
+$PATCH_VERSION = '1.11.1'
 $BLOCK  = 4 * 1024 * 1024
 $MARK   = ";(function(){try{`n/* English patch"   # start of patch\main_prefix.js
 $DIST   = 'dist/electron'
@@ -43,6 +43,62 @@ function Err-Code($e) {
 function Hex([byte[]]$b) { -join ($Sha.ComputeHash($b) | ForEach-Object { $_.ToString('x2') }) }
 function Sha-Str([string]$s) { Hex $Lat.GetBytes($s) }
 function Slurp([string]$p) { try { $Lat.GetString([IO.File]::ReadAllBytes($p)) } catch { Fail 1 "Cannot read $p" } }
+function Latin1-Of([string]$s) { return $Lat.GetString([Text.Encoding]::UTF8.GetBytes($s)) }
+function Count-Of([string]$s, [string]$sub) {
+    if (-not $sub) { return 0 }
+    $n = 0; $i = 0
+    while (($i = $s.IndexOf($sub, $i, [StringComparison]::Ordinal)) -ge 0) { $n++; $i += $sub.Length }
+    return $n
+}
+# Remote PC (vivoControl) is a separate Electron helper whose language files include English, but it
+# hard-codes its default to Chinese. Apply the same English defaults/strings the Mac helper update uses.
+function Patch-VControl {
+    if (-not (Test-Path -LiteralPath $vctrl)) { return 'absent' }
+    $d = Slurp $vctrl
+    $appOld  = Latin1-Of ('vivo' + [char]0x529E + [char]0x516C + [char]0x5957 + [char]0x4EF6)
+    $appNew  = 'vivo Office Kit '
+    $app2Old = Latin1-Of ([string][char]0x8FDC + [char]0x63A7 + 'PC')
+    $app2New = 'RemotePC'
+    $rules = @(
+        @('t.getRenderI18nDefaultLocale=function(){return"vzh_rCN"}', 't.getRenderI18nDefaultLocale=function(){return"vus"    }'),
+        @('t.defaultLangData={lang:"vzh_rCN",isRtl:!1,language:"zh_CN",isRtlSysEnv:!1}', 't.defaultLangData={lang:"vus"    ,isRtl:!1,language:"en_US",isRtlSysEnv:!1}'),
+        @('e.isEx?e.$t("remote.RemotelyControlComputerViaPhone")', 'true  ?e.$t("remote.RemotelyControlComputerViaPhone")'),
+        @('t.isEx?t.$t("settings.VerificationPasswordTip")', 'true  ?t.$t("settings.VerificationPasswordTip")'),
+        @('t.isEx?a("img",{attrs:{src:i(780)', 'true  ?a("img",{attrs:{src:i(780)'),
+        @($appOld, $appNew),
+        @($app2Old, $app2New),
+        @('src="./authGuide-new.mp4"', 'src="./authGuide-new-ex.mp4"'),
+        @('src="./authGuide-old.mp4"', 'src="./authGuide-old-ex.mp4"'),
+        @('console.log("changeLanguage error in preload-macAuth==========>",r)', 'console.log("changeLanguage error in preload-macAuth====>",r)')
+    )
+    $oldDefaults = 0; $needs = 0
+    $oldDefaults += Count-Of $d $rules[0][0]; $needs += Count-Of $d $rules[0][0]
+    $oldDefaults += Count-Of $d $rules[1][0]; $needs += Count-Of $d $rules[1][0]
+    foreach ($r in $rules[2..($rules.Length - 1)]) { $needs += Count-Of $d $r[0] }
+    if ($needs -eq 0) { return 'already' }
+    if ($oldDefaults -gt 0) {
+        try { [IO.File]::WriteAllBytes($vbackup, $Lat.GetBytes($d)) } catch { Fail (Err-Code $_) "Could not back up the Remote PC helper: $($_.Exception.Message)" }
+    }
+    $before = $d.Length
+    foreach ($r in $rules) { $d = $d.Replace($r[0], $r[1]) }
+    if ($d.Length -ne $before) { Fail 1 "Internal Remote PC patch size mismatch." }
+    try { [IO.File]::WriteAllBytes($vctrl, $Lat.GetBytes($d)) }
+    catch {
+        $code = Err-Code $_
+        if ($code -eq 5) { Fail 5 "Remote PC is still running. Close it and try again." }
+        Fail $code "Could not patch the Remote PC helper: $($_.Exception.Message)"
+    }
+    try { [IO.File]::WriteAllText($vmarker, "patch=$PATCH_VERSION`n", (New-Object Text.UTF8Encoding($false))) } catch {}
+    return '1'
+}
+function Restore-VControl {
+    if (Test-Path -LiteralPath $vbackup) {
+        try { [IO.File]::Replace($vbackup, $vctrl, [NullString]::Value) } catch { Fail (Err-Code $_) "Could not restore the Remote PC helper: $($_.Exception.Message)" }
+        Remove-Item -LiteralPath $vmarker -Force -ErrorAction SilentlyContinue
+    } elseif (Test-Path -LiteralPath $vmarker) {
+        Remove-Item -LiteralPath $vmarker -Force -ErrorAction SilentlyContinue
+    }
+}
 
 function Find-App {
     $c = New-Object Collections.ArrayList
@@ -68,6 +124,9 @@ $backup = Join-Path $res 'app.asar.zh-backup'
 $marker = Join-Path $res 'app.asar.english-patch'
 $vivoOriginal = Join-Path $res 'app.asar.original'      # vivo's installer sometimes leaves its pristine copy here
 $aside  = Join-Path $res 'app.asar.pre-english-patch'   # where a different, unrelated patch is kept if we replace it
+$vctrl  = Join-Path $App 'vivoControl\resources\app.asar'   # Remote PC helper
+$vbackup = "$vctrl.zh-backup"
+$vmarker = "$vctrl.english-patch"
 if (-not (Test-Path -LiteralPath $asar)) { Fail 2 "app.asar not found in $res" }
 # The experimental bridge stays on once chosen (reinstalls and the background helper keep it) until -NoBridge.
 $script:BridgeOn = [bool]$Bridge -or ((-not $NoBridge) -and (Test-Path -LiteralPath $marker) -and ((Get-Content -LiteralPath $marker -Raw) -match "(?m)^bridge=1"))
@@ -280,6 +339,7 @@ if ($Command -eq 'restore') {
     if (-not $bak) { Fail 1 "The backup of the original archive is missing. Reinstall vivo Office Kit from vivo's installer to restore it." }
     try { [IO.File]::Replace($backup, $asar, [NullString]::Value) } catch { Fail (Err-Code $_) "Could not restore: $($_.Exception.Message)" }
     Remove-Item -LiteralPath $marker -Force -ErrorAction SilentlyContinue
+    Restore-VControl
     Remove-Item -LiteralPath (Join-Path $res "english-patch-bt-audio.ps1") -Force -ErrorAction SilentlyContinue
     Write-Output "Restored the original Chinese version."; exit 0
 }
@@ -368,7 +428,8 @@ try {
 }
 # Helper for "Phone audio on PC" (the patched app runs it from here).
 try { Copy-Item -LiteralPath (Join-Path $Patch "bt-audio.ps1") -Destination (Join-Path $res "english-patch-bt-audio.ps1") -Force -ErrorAction Stop } catch {}
-try { [IO.File]::WriteAllText($marker, "patch=$PATCH_VERSION`nmode=$($plan.mode)`ndetail=$($plan.detail)`nplatform=windows`n$(if ($script:BridgeOn) { "bridge=1`n" })", (New-Object Text.UTF8Encoding($false))) } catch {}
+$vst = Patch-VControl
+try { [IO.File]::WriteAllText($marker, "patch=$PATCH_VERSION`nmode=$($plan.mode)`ndetail=$($plan.detail)`nplatform=windows`nvcontrol=$vst`n$(if ($script:BridgeOn) { "bridge=1`n" })", (New-Object Text.UTF8Encoding($false))) } catch {}
 
 $note = if ($foreign) { ' Another tool had already changed app.asar; that version was kept as app.asar.pre-english-patch and vivo''s untouched copy was used.' } else { '' }
 if ($plan.mode -eq 'full') { Write-Output "English patch installed ($($plan.detail)). The original is kept as a backup.$note" }

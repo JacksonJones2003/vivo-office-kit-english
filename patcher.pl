@@ -22,7 +22,7 @@ use JSON::PP;
 use File::Basename qw(dirname);
 use Cwd qw(abs_path);
 
-my $PATCH_VERSION = '1.9.15';
+my $PATCH_VERSION = '1.9.19';
 my $BLOCK  = 4 * 1024 * 1024;
 my $MARK   = ";(function(){try{\n/* English patch";   # start of patch/main_prefix.js
 my $DIST   = 'dist/electron';
@@ -41,6 +41,10 @@ sub perm { return ($!{EACCES} || $!{EPERM}) ? 4 : 1; }
 fail(2, "vivo Office Kit (pcsuite.app) was not found in /Applications. Install it first.") unless defined $app && -d "$app/Contents/Resources";
 my $res = "$app/Contents/Resources";
 my ($asar, $backup, $marker) = ("$res/app.asar", "$res/app.asar.zh-backup", "$res/app.asar.english-patch");
+my $vctrl = "$res/vivoControl/vcontrol.app/Contents/Resources/app.asar";   # Remote PC helper
+my $vbackup = "$vctrl.zh-backup";
+my $vmarker = "$vctrl.english-patch";
+my $vlproj = "$res/vivoControl/vcontrol.app/Contents/Resources/en.lproj";
 my $lproj = "$res/en.lproj";   # tells macOS the app supports English, so its own windows (file pickers) are English
 fail(2, "app.asar not found in $res") unless -f $asar;
 
@@ -112,6 +116,95 @@ sub load_edits {
     close $df; return \%by;
 }
 sub slurp { my ($p) = @_; open(my $fh, '<:raw', $p) or fail(1, "Cannot read $p"); local $/; my $d = <$fh>; close $fh; return $d; }
+
+# Remote PC is a separate Electron helper (vcontrol.app). Its language files include English, but the helper
+# hard-codes its default to Chinese. Patch that default (same byte length, so the archive index is untouched),
+# and make the app-name references inside the helper's English strings English too.
+my $vapp_old = "vivo\xE5\x8A\x9E\xE5\x85\xAC\xE5\xA5\x97\xE4\xBB\xB6";
+my $vapp_new = "vivo Office Kit ";
+my $vapp2_old = "\xE8\xBF\x9C\xE6\x8E\xA7PC";
+my $vapp2_new = "RemotePC";
+my @vlang = (
+    ['t.getRenderI18nDefaultLocale=function(){return"vzh_rCN"}', 't.getRenderI18nDefaultLocale=function(){return"vus"    }'],
+    ['t.defaultLangData={lang:"vzh_rCN",isRtl:!1,language:"zh_CN",isRtlSysEnv:!1}', 't.defaultLangData={lang:"vus"    ,isRtl:!1,language:"en_US",isRtlSysEnv:!1}'],
+);
+my @vcond = (
+    ['e.isEx?e.$t("remote.RemotelyControlComputerViaPhone")', 'true  ?e.$t("remote.RemotelyControlComputerViaPhone")'],
+    ['t.isEx?t.$t("settings.VerificationPasswordTip")', 'true  ?t.$t("settings.VerificationPasswordTip")'],
+    ['t.isEx?a("img",{attrs:{src:i(780)', 'true  ?a("img",{attrs:{src:i(780)'],
+);
+my @vmedia = (
+    ['src="./authGuide-new.mp4"', 'src="./authGuide-new-ex.mp4"'],
+    ['src="./authGuide-old.mp4"', 'src="./authGuide-old-ex.mp4"'],
+);
+my @vpad = (
+    ['console.log("changeLanguage error in preload-macAuth==========>",r)', 'console.log("changeLanguage error in preload-macAuth====>",r)'],
+);
+sub write_keep {
+    my ($path, $data, $from) = @_;
+    my $tmp = "$path.tmp-english";
+    open(my $fh, '>:raw', $tmp) or fail(perm(), "Could not write $path: $!");
+    print $fh $data or fail(1, "Could not write $path: $!");
+    close($fh) or fail(1, "Could not write $path: $!");
+    if (my @st = stat($from)) { chmod($st[2] & 07777, $tmp); chown($st[4], $st[5], $tmp); }
+    rename($tmp, $path) or fail(perm(), "Could not replace $path: $!");
+}
+sub patch_vcontrol {
+    return 'absent' unless -f $vctrl;
+    my $d = slurp($vctrl);
+    my $old_defaults = 0; my $needs = 0;
+    for my $r (@vlang) {
+        fail(1, "Internal Remote PC patch length mismatch.") unless length($r->[0]) == length($r->[1]);
+        my $c = () = $d =~ /\Q$r->[0]\E/g; $old_defaults += $c; $needs += $c;
+    }
+    for my $r (@vcond) {
+        fail(1, "Internal Remote PC patch length mismatch.") unless length($r->[0]) == length($r->[1]);
+        my $c = () = $d =~ /\Q$r->[0]\E/g; $needs += $c;
+    }
+    for my $r (@vmedia, @vpad) { my $c = () = $d =~ /\Q$r->[0]\E/g; $needs += $c; }
+    my $appc = () = $d =~ /\Q$vapp_old\E/g; $needs += $appc;
+    my $app2c = () = $d =~ /\Q$vapp2_old\E/g; $needs += $app2c;
+    my $vlen = length($d);
+    my $lproj_missing = -d $vlproj ? 0 : 1; $needs += $lproj_missing;
+    return 'already' if !$needs;
+    # Keep the unpatched helper as the restore source. If a previous vivo update put a new unpatched
+    # helper in place, refresh the backup from that version before changing it.
+    write_keep($vbackup, $d, $vctrl) if $old_defaults > 0;
+    for my $r (@vlang) { $d =~ s/\Q$r->[0]\E/$r->[1]/g; }
+    for my $r (@vcond, @vmedia, @vpad) { $d =~ s/\Q$r->[0]\E/$r->[1]/g; }
+    $d =~ s/\Q$vapp_old\E/$vapp_new/g;
+    $d =~ s/\Q$vapp2_old\E/$vapp2_new/g;
+    fail(1, "Internal Remote PC patch size mismatch.") unless length($d) == $vlen;
+    write_keep($vctrl, $d, $vctrl);
+    my $created = 0;
+    if (!-d $vlproj) {
+        mkdir $vlproj or fail(perm(), "Could not create $vlproj: $!");
+        my @vst = stat($vctrl);
+        my $vf = "$vlproj/InfoPlist.strings";
+        {
+            open(my $fh, '>:utf8', $vf) or fail(perm(), "Could not write $vf: $!");
+            print $fh "/* Added by the vivo Office Kit English patch so macOS's Remote PC chrome is English. */\n";
+            print $fh "CFBundleDisplayName = \"Remote PC\";\nCFBundleName = \"Remote PC\";\n";
+            close($fh) or fail(1, "Could not write $vf: $!");
+            chmod(0644, $vf); if (@vst) { chown($vst[4], $vst[5], $vf); }
+        }
+        $created = 1;
+    }
+    my $lpflag = '';
+    if (-f $vmarker) { open(my $mf, '<', $vmarker); while (<$mf>) { $lpflag = 'created' if /^lproj=created$/; } close $mf; }
+    $lpflag = 'created' if $created;
+    if (open(my $mf, '>', $vmarker)) { print $mf "patch=$PATCH_VERSION\n"; print $mf "lproj=$lpflag\n" if $lpflag; close $mf; }
+    return '1';
+}
+sub restore_vcontrol {
+    my $lpflag = '';
+    if (-f $vmarker) { open(my $mf, '<', $vmarker); while (<$mf>) { $lpflag = 'created' if /^lproj=created$/; } close $mf; }
+    if ($lpflag) { unlink "$vlproj/InfoPlist.strings"; rmdir $vlproj; }
+    if (-f $vbackup) {
+        rename($vbackup, $vctrl) or fail(perm(), "Could not restore the Remote PC helper: $!");
+        unlink $vmarker;
+    } elsif (-f $vmarker) { unlink $vmarker; }
+}
 
 # ---------------------------------------------------------------- per-file patching
 # The startup script baked into an edit list may be older than patch/main_prefix.js: always install the current one.
@@ -228,6 +321,7 @@ if ($cmd eq 'restore') {
     fail(1, "The backup of the original archive is missing. Reinstall vivo Office Kit from vivo's installer to restore it.") unless $bak;
     rename($backup, $asar) or fail(perm(), "Could not restore: $!");
     remove_lproj();
+    restore_vcontrol();
     unlink "$res/english-patch-wifi-audio.sh";   # helper for Phone audio
     unlink $marker;
     print "Restored the original Chinese version.\n"; exit 0;
@@ -296,7 +390,8 @@ if (-f "$pdir/wifi-audio.sh") {
 }
 my $lp = add_lproj();
 $lp = 'created' if $lp eq 'present' && marker_says('lproj') eq 'created';
-if (open(my $mf, '>', $marker)) { print $mf "patch=$PATCH_VERSION\nmode=$p->{mode}\ndetail=$p->{detail}\nlproj=$lp\n"; close $mf; chown($st[4], $st[5], $marker); }
+my $vst = patch_vcontrol();
+if (open(my $mf, '>', $marker)) { print $mf "patch=$PATCH_VERSION\nmode=$p->{mode}\ndetail=$p->{detail}\nlproj=$lp\nvcontrol=$vst\n"; close $mf; chown($st[4], $st[5], $marker); }
 
 if ($p->{mode} eq 'full') { print "English patch installed ($p->{detail}). The original is kept as a backup.\n"; }
 else { print "English patch installed in basic mode ($p->{detail}). This version differs from the one the patch was built for, so some screens may stay in Chinese. The original is kept as a backup.\n"; }
