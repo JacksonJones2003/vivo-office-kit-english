@@ -8,6 +8,7 @@ This is the Windows version of the patch in [vivo-office-kit-english](https://gi
 > - **This is a test build.** It has been checked against copies of vivo Office Kit 7.0.5 and 7.0.6 for Windows (China edition): the patched app archive is read by vivo's own Electron, and every script in it compiles. 7.0.6 has been used as the installed app. The 7.2.1 patch has been checked statically: all 14,190 translations are placed, every patched script compiles, and no Chinese remains that the Mac 7.2.1 patch does not also keep; it has not been run on Windows here. The 7.2.1 patch also switches the separate Remote PC helper to its built-in English and English guide media.
 > - The 7.0.5 and 7.0.6 patch also backports the calendar fixes from the 7.2.1 patch: the home, week and month calendars show Gregorian dates with English solar terms and holidays instead of the generated Chinese lunar annotations, the year view uses English weekday names, and the calendar tabs and Today tooltip are in English.
 > - The older Windows builds also replace the remaining mixed Chinese/English home-card messages. Empty cards now read “No notes”, “No albums”, “No recordings”, “No events” and “No to-dos”; their sync prompts are complete English sentences too.
+> - On Windows, the visible **Albums** feature is replaced by **Google Photos**: its sidebar item, home card and routes are hidden, and a Google Photos card/entry opens the real Google Photos sign-in page in a separate window where you can sign in with your Google Account and see your library. This is an embedded website, not an official Google API integration. The app's dormant phone-album sync code is left in place.
 > - This project was made entirely by **Claude**, an AI model made by Anthropic: the analysis, the translations, the installer and this README. No human has reviewed the code or the translations line by line.
 > - It is unofficial and not affiliated with or endorsed by vivo. Use it at your own risk.
 
@@ -47,6 +48,18 @@ vivo Office Kit updates itself, and each update puts the app back into Chinese. 
 - A log is kept in `%LOCALAPPDATA%\vivo-office-kit-english-watcher\vivo-office-kit-english.log`.
 
 To turn it off, run the installer and choose **Restore Chinese**, or run `watcher\setup-watcher.ps1 remove`.
+
+## Google Photos instead of Albums (Windows)
+
+The Windows patch hides vivo's built-in **Albums** interface and replaces it with **Google Photos**:
+
+- The **Albums** item is removed from the left sidebar and Home card grid. Direct `#/album` routes are sent back to Home, so the old Albums screen is not reachable.
+- A **Google Photos** entry appears in the sidebar, and a Google Photos card replaces the Albums card on Home. Clicking either opens the real [Google Photos sign-in page](https://photos.google.com/login) in its own window; after signing in it displays your Google Photos library.
+- Sign in with your Google Account in that window. Sign-in uses a dedicated persistent Electron session (`persist:vok-google-photos`), so it should survive closing the window and restarting vivo Office Kit.
+- This is an embedded website, not an official Google Photos API integration; Google controls that page and may change or limit embedded-browser sign-in. The patch never sees or receives your Google password.
+- Only the visible Albums UI is removed. vivo's phone-album and backup code is left dormant in the app so shared backup routines are not broken.
+
+Google Photos and the Google Photos logo are trademarks of Google LLC. This project is unofficial and is not affiliated with or endorsed by Google.
 
 ## Phone audio on PC (no mirroring)
 
@@ -111,6 +124,7 @@ Run the installer again and click **Restore Chinese**. This also turns off autom
 
 - `patch\edits.dat` holds the Mac edit lists, plus Windows lists for the 18 files whose Windows build differs for 7.0.5/7.0.6 (and 24 for 7.2.1). Each list is keyed by the original file's SHA-256, so the right one is chosen automatically.
 - `patch\calendar_extra.tsv` is applied after those checksum-verified edits. It carries the improvements that were never backported to the older 7.0.x lists: English solar terms and observances, hidden Chinese lunar-day labels, English calendar tabs, weekday names and year view, plus complete English home-card empty-state and sync messages (replacing the old Chinese sentence templates that produced hybrids such as “无Notes”). Each entry is an exact old-text match and is skipped when that text is absent.
+- `patch\main_prefix.js` also injects the Google Photos replacement into the main window: it hides the native Albums sidebar/home card, swaps in a Google Photos card and sidebar entry, redirects native Albums routes to Home, and asks the main process (through the `__VOK_GOOGLE_PHOTOS__` console sentinel) to open the Google Photos sign-in page (`photos.google.com/login`) in a separate persistent, sandboxed window. Google Photos popups stay in that session.
 - **How the Windows lists were built:** each Mac edit was located in the Windows file by its surrounding text, using vivo's Mac build of the same version as the reference. Windows writes `\r\n` where the Mac build writes `\n` in a few template strings.
 - **Checks:** For 7.0.5/7.0.6, all 3,567 edits were placed. For 7.2.1, all 14,190 edits were placed. No Chinese text remains on Windows that the patched Mac build does not also keep.
 - **Remote PC helper:** `patcher.ps1` also patches `vivoControl\resources\app.asar` (the separate Remote PC helper): it switches the helper's built-in language to English, uses the English permission-guide media, and keeps a backup for restore.
