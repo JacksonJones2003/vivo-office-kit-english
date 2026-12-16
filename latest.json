@@ -1,11 +1,11 @@
 {
-  "version": "1.9.19",
-  "zip_url": "https://github.com/JacksonJones2003/vivo-office-kit-english/releases/download/v1.9.19/vivo-office-kit-english-mac-v1.9.19.zip",
-  "zip_sha256": "ebd8fd861f1ec2deea12fe6633d9db5e3efa5f0ede84ce94887a9b0697f9cf98",
+  "version": "1.10.0",
+  "zip_url": "https://github.com/JacksonJones2003/vivo-office-kit-english/releases/download/v1.10.0/vivo-office-kit-english-mac-v1.10.0.zip",
+  "zip_sha256": "555c11d3704193862ab2a3f7ec072b458699c3a89ef7cbb16ae3651471fe12a4",
   "full_versions": [
     "7.0.5",
     "7.0.6",
     "7.2.1"
   ],
-  "notes": "Full English for vivo Office Kit 7.2.1 (and 7.0.5/7.0.6), including the calendar, settings help, albums, recorder, connection guide, and the separate Remote PC helper under Tools. The Remote PC helper now starts in its built-in English with English permission-guide media. The month calendar hides the Chinese lunar date annotations and shows Gregorian dates with English solar terms and festivals. All previous features remain: iCloud Photos in File Manager, the global iCloud Calendar endpoint, English helper windows, and phone alarm notifications. Timer-to-Clock sync is still not included (macOS blocks third-party Clock timers)."
+  "notes": "macOS v1.10.0 replaces the visible Albums feature with Google Photos. A Google Photos card and sidebar entry open the real Google Photos sign-in page in installed Chrome/Edge with a dedicated persistent profile; clicking immediately shows a Google Photos-style loading screen in OfficeKit and then a notice that the browser opened in its own window. macOS cannot safely dock another app's window inside OfficeKit and Google blocks sign-in in Electron's embedded browser, so the Mac version stays in a separate real browser window (Windows keeps its experimental in-app docking). Native Albums UI/routes are hidden and dormant phone-album code is left in place. The patch never handles your Google password. Includes full English for vivo Office Kit 7.2.1 (and 7.0.5/7.0.6), calendar fixes, iCloud Photos in File Manager, Remote PC helper, and phone alarms."
 }
