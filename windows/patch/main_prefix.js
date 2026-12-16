@@ -359,35 +359,34 @@ var audioMsg=function(c){if(c==="toggle")audioToggle();else if(c==="stop")audioS
   else if(c==="dup:1"||c==="dup:0")audioSetting("dup",c==="dup:1");
   else if(c==="credits"){try{el.shell.openExternal("https://github.com/Genymobile/scrcpy")}catch(e){}}
   else if(c.indexOf("pick:")===0){var d=audio.devices&&audio.devices[+c.slice(5)];if(d)audioConnect(d)}};
-/* Google Photos replaces the visible Albums feature on Windows. Open the real Google Photos
-   website in its own top-level Electron window, with a separate persistent session so Google
-   sign-in survives restarts. The remote page is ordinary untrusted web content: no Node
-   integration, context isolation on, sandboxed; popups stay in that same session. */
-var gphotosWin=null;
-var GPART="persist:vok-google-photos";
-var GPA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
-var setupGooglePhotos=function(win){
-  if(!win||win.isDestroyed())return;
-  try{win.setMenuBarVisibility(false)}catch(e){}
-  try{win.webContents.setUserAgent(GPA)}catch(e){}
-  try{win.webContents.setWindowOpenHandler(function(d){
-    var u=String(d&&d.url||"");
-    if(/^https?:\/\//i.test(u)||u==="about:blank")return{action:"allow",overrideBrowserWindowOptions:{autoHideMenuBar:true,backgroundColor:"#ffffff",webPreferences:{partition:GPART,contextIsolation:true,nodeIntegration:false,sandbox:true}}};
-    return{action:"deny"};
-  })}catch(e){}
-  try{win.webContents.on("did-create-window",function(child){setupGooglePhotos(child)})}catch(e){}
-  try{win.on("closed",function(){if(gphotosWin===win)gphotosWin=null})}catch(e){}
+/* Google Photos replaces the visible Albums feature on Windows. Google rejects sign-in inside
+   Electron's embedded browser ("This browser or app may not be secure"), so open the real
+   Google Photos sign-in page through an installed browser instead. Edge or Chrome runs in
+   standalone --app mode with a dedicated persistent profile: it looks like its own Google Photos
+   window, is a normal browser to Google, and keeps sign-in cookies across restarts. */
+var gphotosProc=null;
+var gphotosUrl="https://photos.google.com/login?hl=en";
+var gphotosBrowser=function(){
+  var pf=process.env.ProgramFiles||"C:\\Program Files";
+  var pf86=process.env["ProgramFiles(x86)"]||"C:\\Program Files (x86)";
+  var pw=process.env.ProgramW6432||"C:\\Program Files";
+  var lad=process.env.LOCALAPPDATA||"";
+  var c=[path.join(lad,"Google","Chrome","Application","chrome.exe"),path.join(pw,"Google","Chrome","Application","chrome.exe"),path.join(pf,"Google","Chrome","Application","chrome.exe"),path.join(pf86,"Google","Chrome","Application","chrome.exe"),path.join(pf86,"Microsoft","Edge","Application","msedge.exe"),path.join(pf,"Microsoft","Edge","Application","msedge.exe"),path.join(pw,"Microsoft","Edge","Application","msedge.exe")];
+  for(var i=0;i<c.length;i++){try{if(fs.existsSync(c[i]))return c[i]}catch(e){}}
+  return "";
 };
 var openGooglePhotos=function(){
   try{
-    if(gphotosWin&&!gphotosWin.isDestroyed()){
-      if(gphotosWin.isMinimized())gphotosWin.restore();
-      gphotosWin.show();gphotosWin.focus();return;
-    }
-    gphotosWin=new el.BrowserWindow({width:1280,height:860,minWidth:920,minHeight:640,title:"Google Photos",autoHideMenuBar:true,backgroundColor:"#ffffff",webPreferences:{partition:GPART,contextIsolation:true,nodeIntegration:false,sandbox:true,webSecurity:true,spellcheck:false}});
-    setupGooglePhotos(gphotosWin);
-    gphotosWin.loadURL("https://photos.google.com/login?hl=en").catch(function(){});
-  }catch(e){try{el.dialog.showMessageBox({type:"error",title:"Google Photos",message:"Could not open Google Photos",detail:String(e&&e.message||e)})}catch(_){}}
+    if(gphotosProc&&gphotosProc.exitCode===null)return;
+    var browser=gphotosBrowser();
+    if(!browser){el.shell.openExternal(gphotosUrl);return;}
+    var profile=path.join(el.app.getPath("userData"),"google-photos-browser");
+    var args=["--app="+gphotosUrl,"--user-data-dir="+profile,"--window-size=1280,900","--no-first-run","--no-default-browser-check","--disable-extensions","--disable-component-update"];
+    gphotosProc=spawn.call(cp,browser,args,{detached:true,stdio:"ignore",windowsHide:false});
+    gphotosProc.on("error",function(){gphotosProc=null;try{el.shell.openExternal(gphotosUrl)}catch(e){}});
+    gphotosProc.on("exit",function(){gphotosProc=null});
+    gphotosProc.unref();
+  }catch(e){gphotosProc=null;try{el.shell.openExternal(gphotosUrl)}catch(_){}}
 };
 
 el.app.on("before-quit",function(){audioStop(true)});
