@@ -467,6 +467,20 @@ var GPAGE=function(){
       "#vok-gphotos-remote.vok-gp-dark .vok-gp-remote-title{color:#e8eaed}",
       "#vok-gphotos-remote.vok-gp-dark .vok-gp-remote-back{background:#303134;border-color:#5f6368;color:#8ab4f8}",
       "#vok-gphotos-remote.vok-gp-dark .vok-gp-remote-back:hover{background:#3c4043}"
+,
+      ".left-sidebar.collapse-layout .menu-item.vok-gp-nav{width:32px!important;height:32px!important;min-width:0!important;padding:0!important;justify-content:center!important;align-items:center!important}",
+      ".left-sidebar.collapse-layout .menu-item.vok-gp-nav .name{display:none!important}",
+      ".left-sidebar.collapse-layout .menu-item.vok-gp-nav .icon.vok-gp-nav-icon{width:32px!important;height:32px!important}",
+      ".left-sidebar.collapse-layout .menu-item.vok-gp-nav .icon.vok-gp-nav-icon svg{width:27px;height:27px}"
+,
+      "#vok-gphotos-home.vok-gp-dark{background:linear-gradient(152deg,#202124 0%,#1b1d20 55%,#15171b 100%);color:#e8eaed;border-color:rgba(138,180,248,.16);box-shadow:none}",
+      "#vok-gphotos-home.vok-gp-dark:hover{box-shadow:0 10px 28px rgba(0,0,0,.5)}",
+      "#vok-gphotos-home.vok-gp-dark .vok-gp-home-name{color:#e8eaed}",
+      "#vok-gphotos-home.vok-gp-dark .vok-gp-home-tag{color:#9aa0a6}",
+      "#vok-gphotos-home.vok-gp-dark .vok-gp-home-hero{background:radial-gradient(circle at 38% 30%,#303338 0%,#25282d 55%,#1b1d21 100%);box-shadow:0 10px 26px rgba(0,0,0,.4),inset 0 0 0 1px rgba(255,255,255,.06)}",
+      "#vok-gphotos-home.vok-gp-dark .vok-gp-home-title{color:#e8eaed}",
+      "#vok-gphotos-home.vok-gp-dark .vok-gp-home-copy{color:#9aa0a6}",
+      "#vok-gphotos-home.vok-gp-dark .vok-gp-home-foot{color:#9aa0a6}"
     ].join("\n");
     try{if(!document.getElementById(STYLE_ID)){var st=document.createElement("style");st.id=STYLE_ID;st.textContent=CSS;(document.head||document.documentElement).appendChild(st)}}catch(e){}
     var isAlbum=function(){return /^#\/album(?:\/|$|\?)/.test(location.hash||"")};
@@ -594,6 +608,7 @@ var GPAGE=function(){
       var d=gpIsDark();if(d===gpDark)return;
       gpDark=d;
       var l=document.getElementById(LOADING_ID);if(l){if(d)l.classList.add("vok-gp-dark");else l.classList.remove("vok-gp-dark")}
+      var c=document.getElementById(CARD_ID);if(c){if(d)c.classList.add("vok-gp-dark");else c.classList.remove("vok-gp-dark")}
       if(remote){if(d)remote.el.classList.add("vok-gp-dark");else remote.el.classList.remove("vok-gp-dark");gpSendTheme()}
     };
     var showRemote=function(wsUrl,targetId){
@@ -709,7 +724,7 @@ var GPAGE=function(){
       if(card&&card.parentElement===host)return;
       if(card&&card.parentNode)card.parentNode.removeChild(card);
       card=document.createElement("div");
-      card.id=CARD_ID;card.setAttribute("role","button");card.setAttribute("tabindex","0");card.setAttribute("aria-label","Open Google Photos");
+      card.id=CARD_ID;card.setAttribute("role","button");card.setAttribute("tabindex","0");card.setAttribute("aria-label","Open Google Photos");if(gpDark)card.classList.add("vok-gp-dark");
       card.innerHTML='<div class="vok-gp-orb vok-gp-orb-a"></div><div class="vok-gp-orb vok-gp-orb-b"></div>'+
         '<div class="vok-gp-home-head"><div class="vok-gp-home-mark">'+PIN+'</div><span class="vok-gp-home-name">Google Photos</span><span class="vok-gp-home-tag">Opens in OfficeKit <span aria-hidden="true">↗</span></span></div>'+
         '<div class="vok-gp-home-body"><div class="vok-gp-home-hero">'+PIN+'</div><div class="vok-gp-home-title">Your memories, all in one place.</div><div class="vok-gp-home-copy">Sign in with your Google Account to browse your photos, albums and memories in Google Photos.</div><div class="vok-gp-home-cta">Open Google Photos <span class="vok-gp-home-arrow" aria-hidden="true">→</span></div></div>'+
