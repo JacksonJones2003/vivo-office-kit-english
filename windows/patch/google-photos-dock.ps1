@@ -1,7 +1,7 @@
 # Docks the app-mode Chrome/Edge window for Google Photos inside vivo Office Kit.
 # Launched by main_prefix.js. This is an experimental Win32 technique: it reparents a
 # real browser window (so Google sign-in keeps working) as a child of OfficeKit's window.
-param([Parameter(Mandatory = $true)][long]$Parent, [Parameter(Mandatory = $true)][int]$ChildPid, [int]$Inset = 149, [int]$TopClip = 30, [int]$Gutter = 7, [int]$TimeoutSeconds = 20)
+param([Parameter(Mandatory = $true)][long]$Parent, [Parameter(Mandatory = $true)][int]$ChildPid, [int]$Inset = 149, [string]$InsetFile = '', [int]$TopClip = 30, [int]$Gutter = 7, [int]$TimeoutSeconds = 20)
 $ErrorActionPreference = 'Stop'
 
 Add-Type -TypeDefinition @'
@@ -83,6 +83,19 @@ public static class VokDock {
 [VokDock]::Init()
 $parentH = [IntPtr]$Parent
 
+function Get-LiveInset([int]$Fallback) {
+    if ($InsetFile) {
+        try {
+            if (Test-Path -LiteralPath $InsetFile) {
+                $txt = (Get-Content -LiteralPath $InsetFile -Raw).Trim()
+                if ($txt -match '^\d+$') { return [int]$txt }
+            }
+        } catch {}
+    }
+    return $Fallback
+}
+$liveInset = Get-LiveInset $Inset
+
 $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
 $childH = [IntPtr]::Zero
 while ((Get-Date) -lt $deadline) {
@@ -100,7 +113,7 @@ if (-not [VokDock]::IsWindow($parentH)) {
 }
 
 try {
-    if (-not [VokDock]::Dock($childH, $parentH, $Inset, $TopClip, $Gutter)) {
+    if (-not [VokDock]::Dock($childH, $parentH, $liveInset, $TopClip, $Gutter)) {
         [VokDock]::ShowStandalone($childH)
         [Console]::Out.WriteLine('FAILED set-parent')
         exit 4
@@ -120,7 +133,8 @@ while ($true) {
     Start-Sleep -Milliseconds 150
     try {
         if (-not [VokDock]::IsWindow($parentH) -or -not [VokDock]::IsWindow($childH)) { break }
-        [void][VokDock]::Fit($childH, $parentH, $Inset, $false)
+        $liveInset = Get-LiveInset $liveInset
+        [void][VokDock]::Fit($childH, $parentH, $liveInset, $false)
     } catch { break }
 }
 exit 0

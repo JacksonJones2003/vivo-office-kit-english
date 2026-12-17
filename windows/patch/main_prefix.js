@@ -258,18 +258,67 @@ var GPAGE=function(){
       ".vok-gp-load-bar{width:160px;height:4px;border-radius:4px;background:#e5edf9;overflow:hidden;margin-top:16px}",
       ".vok-gp-load-bar i{display:block;height:100%;width:42%;border-radius:4px;background:linear-gradient(90deg,#4285f4,#34a853,#fbbc05,#ea4335);animation:vok-gp-slide 1.35s ease-in-out infinite alternate}",
       "#vok-gphotos-toast{position:fixed;right:28px;bottom:26px;z-index:100005;padding:11px 18px;border-radius:24px;background:#202124;color:#fff;font:500 13px/1.4 'Segoe UI',Roboto,Arial,sans-serif;box-shadow:0 6px 20px rgba(32,33,36,.28);animation:vok-gp-toast-in .2s ease;max-width:420px}"
+,
+      ".left-sidebar.collapse-layout .menu-item.vok-gp-nav{width:32px!important;height:32px!important;min-width:0!important;padding:0!important;justify-content:center!important;align-items:center!important}",
+      ".left-sidebar.collapse-layout .menu-item.vok-gp-nav .name{display:none!important}",
+      ".left-sidebar.collapse-layout .menu-item.vok-gp-nav .icon.vok-gp-nav-icon{width:32px!important;height:32px!important}",
+      ".left-sidebar.collapse-layout .menu-item.vok-gp-nav .icon.vok-gp-nav-icon svg{width:27px;height:27px}",
+      "#vok-gphotos-loading.vok-gp-dark{background:linear-gradient(180deg,#202124 0%,#121316 100%);color:#e8eaed}",
+      "#vok-gphotos-loading.vok-gp-dark .vok-gp-load-brand{color:#9aa0a6}",
+      "#vok-gphotos-loading.vok-gp-dark .vok-gp-load-search,#vok-gphotos-loading.vok-gp-dark .vok-gp-load-pill,#vok-gphotos-loading.vok-gp-dark .vok-gp-load-hero,#vok-gphotos-loading.vok-gp-dark .vok-gp-load-tile{background:linear-gradient(90deg,#292a2d 25%,#3b3d42 42%,#292a2d 60%)}",
+      "#vok-gphotos-loading.vok-gp-dark .vok-gp-load-search,#vok-gphotos-loading.vok-gp-dark .vok-gp-load-hero{background-size:960px 100%}",
+      "#vok-gphotos-loading.vok-gp-dark .vok-gp-load-pill,#vok-gphotos-loading.vok-gp-dark .vok-gp-load-tile{background-size:720px 100%}",
+      "#vok-gphotos-loading.vok-gp-dark .vok-gp-load-content{background:rgba(255,255,255,.035);box-shadow:0 1px 2px rgba(0,0,0,.6)}",
+      "#vok-gphotos-loading.vok-gp-dark .vok-gp-load-status{background:rgba(32,33,36,.96);box-shadow:0 12px 40px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.06);color:#e8eaed}",
+      "#vok-gphotos-loading.vok-gp-dark .vok-gp-load-title{color:#e8eaed}",
+      "#vok-gphotos-loading.vok-gp-dark .vok-gp-load-sub{color:#9aa0a6}",
+      "#vok-gphotos-loading.vok-gp-dark .vok-gp-load-bar{background:#3c4043}",
+      "#vok-gphotos-loading.vok-gp-dark .vok-gp-load-bar i{background:linear-gradient(90deg,#8ab4f8,#81c995,#fdd663,#f28b82)}",
+      "#vok-gphotos-home.vok-gp-dark{background:linear-gradient(152deg,#202124 0%,#1b1d20 55%,#15171b 100%);color:#e8eaed;border-color:rgba(138,180,248,.16);box-shadow:none}",
+      "#vok-gphotos-home.vok-gp-dark:hover{box-shadow:0 10px 28px rgba(0,0,0,.5)}",
+      "#vok-gphotos-home.vok-gp-dark .vok-gp-home-name{color:#e8eaed}",
+      "#vok-gphotos-home.vok-gp-dark .vok-gp-home-tag{color:#9aa0a6}",
+      "#vok-gphotos-home.vok-gp-dark .vok-gp-home-hero{background:radial-gradient(circle at 38% 30%,#303338 0%,#25282d 55%,#1b1d21 100%);box-shadow:0 10px 26px rgba(0,0,0,.4),inset 0 0 0 1px rgba(255,255,255,.06)}",
+      "#vok-gphotos-home.vok-gp-dark .vok-gp-home-title{color:#e8eaed}",
+      "#vok-gphotos-home.vok-gp-dark .vok-gp-home-copy{color:#9aa0a6}",
+      "#vok-gphotos-home.vok-gp-dark .vok-gp-home-foot{color:#9aa0a6}"
     ].join("\n");
     try{if(!document.getElementById(STYLE_ID)){var st=document.createElement("style");st.id=STYLE_ID;st.textContent=CSS;(document.head||document.documentElement).appendChild(st)}}catch(e){}
     var isAlbum=function(){return /^#\/album(?:\/|$|\?)/.test(location.hash||"")};
     var LOADING_ID="vok-gphotos-loading",TOAST_ID="vok-gphotos-toast",toastTimer=null;
-    var getInset=function(){try{var s=document.querySelector(".left-sidebar");if(s){var r=s.getBoundingClientRect();if(r.width>0&&r.right>0)return Math.ceil(r.right)}}catch(e){}return 149};
+    var getInset=function(){try{var s=document.querySelector(".left-sidebar");if(s){var r=s.getBoundingClientRect();if(r.width>0&&r.right>0)return Math.ceil(r.right);if(r.width===0&&r.height===0)return 0}}catch(e){}return 149};
+    var gpOpen=false,gpLastInset=0;
+    var gpIsDark=function(){
+      try{
+        if(window.__isDarkMode===true)return true;
+        if(window.__isDarkMode===false)return false;
+        var cls=((document.documentElement&&document.documentElement.className)||"")+" "+((document.body&&document.body.className)||"");
+        if(/(^|\s)(dark|dark_theme|theme-dark|dark-mode)(\s|$)/i.test(cls))return true;
+        if(/(^|\s)(light|light_theme|theme-light|light-mode)(\s|$)/i.test(cls))return false;
+        var starts=[document.querySelector(".left-sidebar"),document.body,document.documentElement];
+        for(var i=0;i<starts.length;i++){
+          var el=starts[i];
+          while(el&&el!==document.documentElement){
+            var c="";try{c=getComputedStyle(el).backgroundColor}catch(e){}
+            if(c&&c!=="transparent"&&c!=="rgba(0, 0, 0, 0)"){
+              var n=(c.match(/[\d.]+/g)||[]).map(Number);
+              if(n.length>=3&&(n.length<4||n[3]>0.5))return (0.299*n[0]+0.587*n[1]+0.114*n[2])<128;
+            }
+            el=el.parentElement;
+          }
+        }
+        if(window.matchMedia)return window.matchMedia("(prefers-color-scheme: dark)").matches;
+      }catch(e){}
+      return false;
+    };
+    var gpDark=gpIsDark();
     var hideLoading=function(){try{var el=document.getElementById(LOADING_ID);if(el&&el.parentNode)el.parentNode.removeChild(el)}catch(e){}};
     var hideToast=function(){try{var el=document.getElementById(TOAST_ID);if(el&&el.parentNode)el.parentNode.removeChild(el)}catch(e){}if(toastTimer){clearTimeout(toastTimer);toastTimer=null}};
     var showToast=function(text){hideToast();try{var el=document.createElement("div");el.id=TOAST_ID;el.setAttribute("role","status");el.textContent=text;document.body.appendChild(el);toastTimer=setTimeout(hideToast,4500)}catch(e){}};
     var showLoading=function(inset){
       try{
         if(document.getElementById(LOADING_ID))return;
-        var el=document.createElement("div");el.id=LOADING_ID;el.style.left=(inset||getInset())+"px";el.setAttribute("role","status");el.setAttribute("aria-live","polite");
+        var el=document.createElement("div");el.id=LOADING_ID;el.style.left=(inset||getInset())+"px";el.setAttribute("role","status");el.setAttribute("aria-live","polite");if(gpDark)el.classList.add("vok-gp-dark");
         var nav="",tiles="";
         for(var i=0;i<6;i++)nav+='<div class="vok-gp-load-pill'+(i%3===2?" short":"")+'"></div>';
         for(var j=0;j<28;j++)tiles+='<div class="vok-gp-load-tile"></div>';
@@ -280,11 +329,14 @@ var GPAGE=function(){
       }catch(e){}
     };
     window.__vokGPState=function(state){
+      if(state==="failed"||state==="idle")gpOpen=false;
+      if(state==="docked")gpOpen=true;
       if(state==="failed"){hideLoading();showToast("Google Photos opened outside OfficeKit.");return}
       hideLoading();
     };
     var open=function(ev){
       if(ev){try{ev.preventDefault();ev.stopPropagation()}catch(e){}}
+      gpOpen=true;gpLastInset=0;
       var inset=getInset();
       hideToast();showLoading(inset);
       try{console.log(OPEN+":"+inset)}catch(e){}
@@ -319,7 +371,7 @@ var GPAGE=function(){
       if(card&&card.parentElement===host)return;
       if(card&&card.parentNode)card.parentNode.removeChild(card);
       card=document.createElement("div");
-      card.id=CARD_ID;card.setAttribute("role","button");card.setAttribute("tabindex","0");card.setAttribute("aria-label","Open Google Photos");
+      card.id=CARD_ID;card.setAttribute("role","button");card.setAttribute("tabindex","0");card.setAttribute("aria-label","Open Google Photos");if(gpDark)card.classList.add("vok-gp-dark");
       card.innerHTML='<div class="vok-gp-orb vok-gp-orb-a"></div><div class="vok-gp-orb vok-gp-orb-b"></div>'+
         '<div class="vok-gp-home-head"><div class="vok-gp-home-mark">'+PIN+'</div><span class="vok-gp-home-name">Google Photos</span><span class="vok-gp-home-tag">Opens in OfficeKit <span aria-hidden="true">↗</span></span></div>'+
         '<div class="vok-gp-home-body"><div class="vok-gp-home-hero">'+PIN+'</div><div class="vok-gp-home-title">Your memories, all in one place.</div><div class="vok-gp-home-copy">Sign in with your Google Account to browse your photos, albums and memories in Google Photos.</div><div class="vok-gp-home-cta">Open Google Photos <span class="vok-gp-home-arrow" aria-hidden="true">→</span></div></div>'+
@@ -337,9 +389,23 @@ var GPAGE=function(){
     };
     window.__vokGPRender=render;window.__vokGPOpen=open;
     window.addEventListener("hashchange",function(){render();setTimeout(render,40)});
-    try{document.addEventListener("click",function(ev){try{var t=ev.target;if(t&&t.closest&&t.closest(".left-sidebar .menu-item")&&!t.closest(".vok-gp-nav")){hideLoading();console.log("__VOK_GOOGLE_PHOTOS_CLOSE__")}}catch(e){}},true)}catch(e){}
+    try{document.addEventListener("click",function(ev){try{var t=ev.target;if(t&&t.closest&&t.closest(".left-sidebar .menu-item")&&!t.closest(".vok-gp-nav")){gpOpen=false;hideLoading();console.log("__VOK_GOOGLE_PHOTOS_CLOSE__")}}catch(e){}},true)}catch(e){}
     try{new MutationObserver(function(){if(window.__vokGPT){return}window.__vokGPT=setTimeout(function(){window.__vokGPT=null;render()},70)}).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
+    var gpSyncInset=function(){
+      var left=getInset()+"px";
+      var l=document.getElementById(LOADING_ID);if(l&&l.style.left!==left)l.style.left=left;
+      if(gpOpen){var v=getInset();if(v!==gpLastInset){gpLastInset=v;try{console.log("__VOK_GOOGLE_PHOTOS_INSET__:"+v)}catch(e){}}}
+    };
+    var gpSyncTheme=function(){
+      var d=gpIsDark();if(d===gpDark)return;
+      gpDark=d;
+      var l=document.getElementById(LOADING_ID);if(l){if(d)l.classList.add("vok-gp-dark");else l.classList.remove("vok-gp-dark")}
+      var c=document.getElementById(CARD_ID);if(c){if(d)c.classList.add("vok-gp-dark");else c.classList.remove("vok-gp-dark")}
+    };
     setInterval(render,1500);
+    setInterval(gpSyncInset,150);
+    setInterval(gpSyncTheme,800);
+    try{if(window.matchMedia){window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",function(){setTimeout(gpSyncTheme,50)})}}catch(e){}
     render();
   }catch(e){}
 };
@@ -419,6 +485,7 @@ var audioMsg=function(c){if(c==="toggle")audioToggle();else if(c==="stop")audioS
    window inside OfficeKit's window (beside its sidebar); if docking fails, the standalone window
    remains usable as a fallback. */
 var gphotosProc=null,gphotosDock=null,gphotosDocked=false,gphotosLaunching=false,gphotosRunning=false,gphotosOwner=null;
+var GPINSET_FILE=path.join(el.app.getPath("userData"),"google-photos-inset.txt");
 var gphotosUrl="https://photos.google.com/login?hl=en";
 var GPDOCK_PS=path.join(process.resourcesPath,"english-patch-google-photos-dock.ps1");
 var gphotosBrowser=function(){
@@ -452,7 +519,8 @@ var startGooglePhotosDock=function(owner,insetCss){
     var inset=Math.max(0,Math.round((insetCss||149)*factor));
     var topClip=Math.round(30*factor);
     var gutter=Math.round(7*factor);
-    var hp=spawn.call(cp,PS_EXE,["-NoProfile","-NonInteractive","-ExecutionPolicy","Bypass","-WindowStyle","Hidden","-File",GPDOCK_PS,"-Parent",hval,"-ChildPid",String(gphotosProc.pid),"-Inset",String(inset),"-TopClip",String(topClip),"-Gutter",String(gutter),"-TimeoutSeconds","20"],{windowsHide:true,stdio:["ignore","pipe","ignore"]});
+    try{fs.writeFileSync(GPINSET_FILE,String(inset))}catch(e){}
+    var hp=spawn.call(cp,PS_EXE,["-NoProfile","-NonInteractive","-ExecutionPolicy","Bypass","-WindowStyle","Hidden","-File",GPDOCK_PS,"-Parent",hval,"-ChildPid",String(gphotosProc.pid),"-Inset",String(inset),"-InsetFile",GPINSET_FILE,"-TopClip",String(topClip),"-Gutter",String(gutter),"-TimeoutSeconds","20"],{windowsHide:true,stdio:["ignore","pipe","ignore"]});
     gphotosDock=hp;
     var got="";
     hp.stdout.setEncoding("utf8");
@@ -534,7 +602,15 @@ var openGooglePhotos=function(sourceWc,insetCss){
 
 el.app.on("before-quit",function(){audioStop(true);try{stopGooglePhotosDock()}catch(e){}});
 el.app.on("web-contents-created",function(e,wc){wc.on("dom-ready",function(){inject(wc);pushAudio([wc])});wc.on("console-message",function(ev,level,msg){if(!mine(wc))return;
-  if(typeof msg==="string"&&msg.indexOf("__VOK_AUDIO__")===0)audioMsg(msg.slice(13));else if(typeof msg==="string"&&msg.indexOf("__VOK_GOOGLE_PHOTOS__")===0){var pcs=msg.split(":");openGooglePhotos(wc,parseInt(pcs[1],10)||149)}else if(msg==="__VOK_GOOGLE_PHOTOS_CLOSE__")stopGooglePhotosDock();else if(msg==="__VOK_CHECK_UPDATES__")manualCheck(wc);else if(msg==="__VOK_OPEN_GITHUB__"){try{el.shell.openExternal(REPO_URL)}catch(e){}}})});
+  if(typeof msg==="string"&&msg.indexOf("__VOK_AUDIO__")===0)audioMsg(msg.slice(13));else if(typeof msg==="string"&&msg.indexOf("__VOK_GOOGLE_PHOTOS_INSET__:")===0){
+    if((gphotosDocked||gphotosLaunching)&&gphotosOwner&&!gphotosOwner.isDestroyed()){
+      try{
+        var ci=parseInt(msg.split(":")[1],10),cf=1;
+        try{cf=el.screen.getDisplayMatching(gphotosOwner.getBounds()).scaleFactor||1}catch(e){}
+        if(!isNaN(ci))fs.writeFileSync(GPINSET_FILE,String(Math.max(0,Math.round(ci*cf))));
+      }catch(e){}
+    }
+  }else if(typeof msg==="string"&&msg.indexOf("__VOK_GOOGLE_PHOTOS__")===0){var pcs=msg.split(":");openGooglePhotos(wc,parseInt(pcs[1],10)||149)}else if(msg==="__VOK_GOOGLE_PHOTOS_CLOSE__")stopGooglePhotosDock();else if(msg==="__VOK_CHECK_UPDATES__")manualCheck(wc);else if(msg==="__VOK_OPEN_GITHUB__"){try{el.shell.openExternal(REPO_URL)}catch(e){}}})});
 /* Ask the background helper (if installed) to look for a newer translation now that the app has started. */
 var nudge=function(){wake("launch-request")};
 el.app.whenReady().then(function(){fetchInfo();setInterval(fetchInfo,6*3600*1000);setTimeout(nudge,15000)}).catch(function(){});
