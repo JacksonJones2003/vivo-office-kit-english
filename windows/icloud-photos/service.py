@@ -32,6 +32,14 @@ if sys.stdout is None:
     sys.stdout = open(os.devnull, "w", encoding="utf-8")
 if sys.stderr is None:
     sys.stderr = open(os.devnull, "w", encoding="utf-8")
+if sys.stdin is None:
+    sys.stdin = open(os.devnull, "r", encoding="utf-8")
+for _stream_name in ("__stdout__", "__stderr__"):
+    try:
+        if getattr(sys, _stream_name) is None:
+            setattr(sys, _stream_name, sys.stdout if _stream_name == "__stdout__" else sys.stderr)
+    except Exception:
+        pass
 
 BASE_DIR = os.environ.get("VOK_ICLOUD_DIR") or os.path.dirname(os.path.abspath(__file__))
 COOKIE_DIR = os.path.join(BASE_DIR, "cookies")
