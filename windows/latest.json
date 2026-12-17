@@ -1,11 +1,11 @@
 {
-  "version": "1.14.2",
-  "zip_url": "https://github.com/JacksonJones2003/vivo-office-kit-english/releases/download/windows-v1.14.2/vivo-office-kit-english-windows-v1.14.2.zip",
-  "zip_sha256": "8433395a97939851575d420d9ca625fa4f5d03471e39f2bc7fb53f97b5d0c97c",
+  "version": "1.14.3",
+  "zip_url": "https://github.com/JacksonJones2003/vivo-office-kit-english/releases/download/windows-v1.14.3/vivo-office-kit-english-windows-v1.14.3.zip",
+  "zip_sha256": "9333c3dd1dcb2cdfde71666232ecdeaf53ed21c8aef00768f233aeaedb6abbb9",
   "full_versions": [
     "7.0.5",
     "7.0.6",
     "7.2.1"
   ],
-  "notes": "Test build. Windows v1.14.2 brings the Google Photos UI in line with Mac: dark-mode Google Photos home card and loading screen, compact sidebar label hidden like native items, and a docked browser that follows sidebar width changes. Includes the existing 7.2.1 translation (73 files), Google Photos in-app docking, updater fixes, and Remote PC helper. 7.2.1 has been statically checked; this Windows build has not been run on Windows here. Wi-Fi/Bluetooth phone audio and the watcher are unchanged."
+  "notes": "Test build. Windows v1.14.3 adds an iCloud Photos sidebar item and home card that open iCloud Photos web in a docked real Chrome/Edge window with a dedicated profile. The iCloud card/loading follow dark mode, the compact sidebar label hides, and the dock follows sidebar width. Includes Google Photos dark/compact/sidebar fixes, 7.2.1 translation, updater fixes and Remote PC helper. 7.2.1 has been statically checked; this Windows build has not been run on Windows here. Wi-Fi/Bluetooth phone audio and the watcher are unchanged."
 }

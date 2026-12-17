@@ -19,7 +19,7 @@ Set-StrictMode -Off
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Web.Extensions
 
-$PATCH_VERSION = '1.14.2'
+$PATCH_VERSION = '1.14.3'
 $BLOCK  = 4 * 1024 * 1024
 $MARK   = ";(function(){try{"   # start of patch\main_prefix.js (the next line is the comment)
 $DIST   = 'dist/electron'

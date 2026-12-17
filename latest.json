@@ -1,11 +1,11 @@
 {
-  "version": "1.10.11",
-  "zip_url": "https://github.com/JacksonJones2003/vivo-office-kit-english-mac/releases/download/v1.10.11/vivo-office-kit-english-mac-v1.10.11.zip",
-  "zip_sha256": "d9ab2434f9bc054914709ac5c294ef099d0379d504946a336a7152d64b73b758",
+  "version": "1.10.13",
+  "zip_url": "https://github.com/JacksonJones2003/vivo-office-kit-english-mac/releases/download/v1.10.13/vivo-office-kit-english-mac-v1.10.13.zip",
+  "zip_sha256": "3d8bede846f99708c7901bb116f2babba37fa7bce71b851a5ab926b821015c4f",
   "full_versions": [
     "7.0.5",
     "7.0.6",
     "7.2.1"
   ],
-  "notes": "macOS v1.10.11 adds dark-mode styling to the Google Photos home card and fixes the Google Photos sidebar label in compact mode (hidden, native 32px icon-only row). Includes the sidebar-following view, dark loading/top bar/page, in-window Retina Google Photos, updater host fix, and all 7.2.1 translation, calendar, iCloud Photos, Remote PC and phone-alarm features."
+  "notes": "macOS v1.10.13 adds a main-sidebar iCloud Photos item and a Home card, like Google Photos; clicking either opens the existing in-app iCloud Photos panel. The old bottom-right iCloud button is removed. The entry follows dark mode and hides its label in compact mode. Includes the Google Photos dark/compact/sidebar fixes, updater fix, and all 7.2.1 translation, calendar, Remote PC and phone-alarm features."
 }

@@ -14,7 +14,7 @@ and the phone mirroring and PC mode windows.
 >   back into Chinese until you run the installer again.
 > - It is unofficial and not affiliated with or endorsed by vivo. Use it at your own risk.
 
-> **New in 1.10.11:** the Google Photos **home card** now uses the same dark theme as the rest of OfficeKit, and the injected Google Photos sidebar item behaves like a native item in compact mode (label hidden, 32px icon-only row) while the expanded label remains fully visible. This builds on v1.10.9's sidebar-following view, v1.10.7's in-window Google Photos view with headless Chrome at Retina resolution, input forwarding, and no separate Chrome window. It also keeps the updater host compatibility fix from 1.10.1 and all features from 1.10.0: the full English translation for vivo Office Kit 7.2.1, calendar fixes, iCloud Photos, the Remote PC helper, and phone alarms.
+> **New in 1.10.13:** iCloud Photos now has the same kind of entry as Google Photos: an **iCloud Photos** item in the main left sidebar and a **home card**. Clicking either opens the existing in-app iCloud Photos panel. The old iCloud Photos button in the bottom-right corner next to the update button has been removed. The iCloud entry follows the app's dark mode and hides its label in compact sidebar mode. This builds on the Google Photos dark-mode, compact-sidebar, sidebar-following and in-window Retina view from 1.10.7-1.10.11, the updater host compatibility fix from 1.10.1, and all features from 1.10.0: the full English translation for vivo Office Kit 7.2.1, calendar fixes, the Remote PC helper, and phone alarms.
 
 > **Windows:** the Windows patch also includes the 7.2.1 translation and English Remote PC helper (test build, statically checked). See the [Windows README](windows/README.md) and the [Windows releases](https://github.com/JacksonJones2003/vivo-office-kit-english/releases?q=windows&expanded=true).
 
@@ -108,7 +108,7 @@ While vivo Office Kit is open, the patch can show a normal macOS notification wh
 
 ## iCloud Photos
 
-The patch adds an **iCloud Photos** item to the **File Manager** sidebar (under **Images**), plus an **iCloud Photos** button in the bottom-right corner and an **iCloud Photos** item in the menu bar. On the File Manager page the photo panel opens in the File Manager's **main pane**, with the File Manager sidebar still visible; on other pages the button opens it over the main window. No separate window. Sign in with your Apple ID and the normal two-factor code, browse your iCloud library, select photos, and download them.
+The patch adds an **iCloud Photos** item to the **main left sidebar** (under Google Photos) and an **iCloud Photos home card**, plus an **iCloud Photos** item in the **File Manager** sidebar (under **Images**) and an item in the menu bar. Clicking the sidebar item or home card opens the in-app iCloud Photos panel over the OfficeKit window. On the File Manager page the item opens the panel in the File Manager's **main pane**, with the File Manager sidebar still visible. No separate window. The old floating iCloud Photos button that sat next to the update button in the bottom-right corner has been removed. Sign in with your Apple ID and the normal two-factor code, browse your iCloud library, select photos, and download them.
 
 - It uses the open-source [pyicloud](https://github.com/timlaing/pyicloud) library through a small service on `127.0.0.1`. The installer puts the service in `~/Library/Application Support/vivo-office-kit-icloud-photos/`; it runs only while vivo Office Kit is open.
 - Sign in with your Apple ID password and the six-digit code shown on your trusted devices. The password is not stored; iCloud session cookies are kept in that support folder.
@@ -116,6 +116,7 @@ The patch adds an **iCloud Photos** item to the **File Manager** sidebar (under 
 - **View a photo full-size:** click the photo itself (not its checkmark) in the grid. The viewer fills the app window; use **‹ ›** or the arrow keys to move, **Esc** or **Close** to return, and **Select**/**Download** for the current photo. The checkmark on a thumbnail selects it without opening it.
 - Select photos with their checkmarks and click **Download selected**. Files go to `~/Pictures/iCloud Photos`. Live photos download the still image; videos download the video.
 - **Getting them onto your phone:** use **File Manager** to copy downloaded photos to the phone's `Pictures`/`DCIM` folder (the old Albums UI is replaced by Google Photos in this release).
+- The iCloud Photos sidebar entry and home card follow the app's dark/light theme; the sidebar label hides in compact mode like the native items.
 - The viewer uses the largest available JPEG; full-size HEIC originals are converted with macOS `sips`.
 - This uses iCloud's private web API through pyicloud, not an Apple-supported API. It can break when Apple changes iCloud; the panel shows the error instead of failing silently.
 - **Requirements:** Python 3 (the Xcode Command Line Tools provide it) and network access for the one-time pyicloud install. If setup fails, the button shows an error and the rest of the app is unaffected.
@@ -205,9 +206,9 @@ vivo's programs, background services or system extensions, and it needs nothing 
 - Points the iCloud calendar preset at Apple's global CalDAV service (`caldav.icloud.com`) instead of the
   China-only `caldav.icloud.com.cn`, so iCloud accounts from the US and other regions can sign in. A
   China-region Apple ID can still be used by typing `https://caldav.icloud.com.cn` in the server address box.
-- Adds an **iCloud Photos** item to File Manager and an in-app iCloud Photos panel (Apple ID + 2FA,
-  photo grid, download), with downloads saved to `Pictures/iCloud Photos` for importing into Albums or
-  copying to the phone.
+- Adds **iCloud Photos** entries to the main sidebar, Home card, File Manager and menu bar, plus the
+  in-app iCloud Photos panel (Apple ID + 2FA, photo grid, download), with downloads saved to
+  `Pictures/iCloud Photos` for copying to the phone.
 - Mirrors the phone's Clock alarm as a normal macOS notification, and cancels it when the phone alarm is
   cancelled or snoozed. This is read-only and needs the phone connected by ADB.
 - Tells macOS the app supports English (the China edition only declares Chinese), so macOS's own windows
@@ -257,7 +258,7 @@ after. In both modes the rebuilt archive is read back and verified before it rep
 | `watcher/setup-watcher.sh` | Turns automatic re-patching on or off. |
 | `watcher/reapply.sh` | What the background helper runs after a vivo update, including the update check. |
 | `latest.json` | The newest release of this patch and the vivo versions it fully supports. Read by the helper (updates) and by the patched app (the line under vivo's update window). |
-| `patch/main_prefix.js` | Startup script injected into the app for the mirroring/sign-in language fixes, iCloud Photos button/menu, the in-window Google Photos view, and the update check. |
+| `patch/main_prefix.js` | Startup script injected into the app for the mirroring/sign-in language fixes, iCloud Photos sidebar/home card/panel, the in-window Google Photos view, and the update check. |
 | `icloud-photos/service.py` | Local iCloud service (pyicloud): sign-in, 2FA, photo list, thumbnails, downloads. |
 | `icloud-photos/ui.html` | The iCloud Photos panel shown inside the app. |
 | `icloud-photos/setup.sh` | Installs the service and its Python environment. |

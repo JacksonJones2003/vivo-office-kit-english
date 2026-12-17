@@ -199,7 +199,9 @@ var GPAGE=function(){
     window.__vokGPInit=true;
     var OPEN="__VOK_GOOGLE_PHOTOS__";
     var NAV_ID="vok-gphotos-nav",CARD_ID="vok-gphotos-home",STYLE_ID="vok-gphotos-style";
+    var ICLOUD_NAV_ID="vok-icloud-main-nav",ICLOUD_CARD_ID="vok-icloud-home",ICLOUD_WRAP_ID="vok-icloud-card-wrap";
     var PIN='<svg class="vok-gp-mark" viewBox="0 0 24 24" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="vok-gp-paint" x1="1" y1="1" x2="23" y2="23" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#EA4335"/><stop offset=".34" stop-color="#FBBC05"/><stop offset=".67" stop-color="#34A853"/><stop offset="1" stop-color="#4285F4"/></linearGradient></defs><path fill="url(#vok-gp-paint)" d="M12.678 16.672c0 2.175.002 4.565-.001 6.494-.001.576-.244.814-.817.833-7.045.078-8.927-7.871-4.468-11.334-1.95.016-4.019.007-5.986.007-1.351 0-1.414-.01-1.405-1.351.258-6.583 7.946-8.275 11.323-3.936L11.308.928c-.001-.695.212-.906.906-.925 6.409-.187 9.16 7.308 4.426 11.326l6.131.002c1.097 0 1.241.105 1.228 1.217-.223 6.723-7.802 8.376-11.321 4.124zm.002-15.284l-.003 9.972c6.56-.465 6.598-9.532.003-9.972zm-1.36 21.224l-.001-9.97c-6.927.598-6.29 9.726.002 9.97zM1.4 11.315l9.95.008c-.527-6.829-9.762-6.367-9.95-.008zm11.238 1.365c.682 6.875 9.67 6.284 9.977.01z"/></svg>';
+    var ICLOUD_PIN='<svg class="vok-gp-mark vok-icloud-mark" viewBox="0 0 24 24" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="vok-icloud-paint" x1="2" y1="3" x2="22" y2="21" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#57B8FF"/><stop offset="1" stop-color="#0A66FF"/></linearGradient></defs><path fill="url(#vok-icloud-paint)" d="M7.1 18.7h9.7a4.3 4.3 0 0 0 .6-8.56 6.2 6.2 0 0 0-11.8 1.6 3.7 3.7 0 0 0 1.5 6.96z"/><rect x="8.2" y="9.7" width="8.1" height="6.5" rx="1.4" fill="#fff" opacity=".95"/><circle cx="10.4" cy="11.9" r="1" fill="#5AB8FF"/><path fill="#5AB8FF" d="M8.6 15.1l2.2-2.4 1.6 1.6 1-1 1.9 1.8z"/></svg>';
     var CSS=[
       "html.vok-gp-redirect #app{visibility:hidden!important}",
       "#homeAlbum{display:none!important}",
@@ -282,12 +284,44 @@ var GPAGE=function(){
       "#vok-gphotos-home.vok-gp-dark .vok-gp-home-title{color:#e8eaed}",
       "#vok-gphotos-home.vok-gp-dark .vok-gp-home-copy{color:#9aa0a6}",
       "#vok-gphotos-home.vok-gp-dark .vok-gp-home-foot{color:#9aa0a6}"
+,
+      "#vok-icloud-card-wrap{flex:0 0 532px!important;height:532px!important;min-height:532px!important}",
+      "#vok-icloud-home{box-sizing:border-box;width:100%;height:100%;min-height:200px;padding:22px 24px 18px;border-radius:16px;background:linear-gradient(152deg,#ffffff 0%,#f5f9ff 55%,#e7f0ff 100%);color:#1d1d1f;font-family:'Segoe UI',Roboto,Arial,sans-serif;display:flex;flex-direction:column;position:relative;overflow:hidden;cursor:pointer;border:1px solid rgba(0,122,255,.14);transition:box-shadow .2s ease,transform .2s ease;-webkit-user-select:none;user-select:none;text-align:left}",
+      "#vok-icloud-home:hover{box-shadow:0 10px 28px rgba(0,80,180,.14);transform:translateY(-1px)}",
+      "#vok-icloud-home:focus-visible{outline:3px solid rgba(0,122,255,.45);outline-offset:2px}",
+      "#vok-icloud-home:active{transform:translateY(0)}",
+      "#vok-icloud-home .vok-gp-home-cta{background:#007aff;box-shadow:0 2px 6px rgba(0,122,255,.27)}",
+      "#vok-icloud-home:hover .vok-gp-home-cta{background:#0066d6;box-shadow:0 4px 10px rgba(0,122,255,.3)}",
+      "#vok-icloud-home .vok-gp-orb-a{background:radial-gradient(circle at 35% 35%,rgba(0,122,255,.17),rgba(64,156,255,.12) 45%,rgba(90,200,250,.05) 65%,transparent 72%)}",
+      "#vok-icloud-home .vok-gp-orb-b{background:radial-gradient(circle at 55% 45%,rgba(90,200,250,.2),rgba(0,122,255,.03) 68%,transparent 72%)}",
+      "#vok-icloud-home .vok-gp-home-hero{background:radial-gradient(circle at 38% 30%,#ffffff 0%,#f4f9ff 55%,#e1efff 100%);box-shadow:0 10px 26px rgba(0,122,255,.14),inset 0 0 0 1px rgba(255,255,255,.9)}",
+      "#vok-icloud-home.vok-gp-dark{background:linear-gradient(152deg,#1c1f24 0%,#171b21 55%,#12161d 100%);color:#f5f5f7;border-color:rgba(90,160,255,.18);box-shadow:none}",
+      "#vok-icloud-home.vok-gp-dark:hover{box-shadow:0 10px 28px rgba(0,0,0,.5)}",
+      "#vok-icloud-home.vok-gp-dark .vok-gp-home-name{color:#f5f5f7}",
+      "#vok-icloud-home.vok-gp-dark .vok-gp-home-tag{color:#9aa0a6}",
+      "#vok-icloud-home.vok-gp-dark .vok-gp-home-title{color:#f5f5f7}",
+      "#vok-icloud-home.vok-gp-dark .vok-gp-home-copy{color:#9aa0a6}",
+      "#vok-icloud-home.vok-gp-dark .vok-gp-home-foot{color:#9aa0a6}",
+      "#vok-icloud-home.vok-gp-dark .vok-gp-home-hero{background:radial-gradient(circle at 38% 30%,#2b3038 0%,#22272f 55%,#191d24 100%);box-shadow:0 10px 26px rgba(0,0,0,.4),inset 0 0 0 1px rgba(255,255,255,.06)}",
+      "#vok-icloud-loading{position:fixed;top:0;right:0;bottom:0;z-index:99998;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#f5f9ff 0%,#e7f0ff 100%);color:#1d1d1f;font-family:'Segoe UI',Roboto,Arial,sans-serif;animation:vok-gp-fade .18s ease;text-align:center}",
+      "#vok-icloud-loading.vok-gp-dark{background:linear-gradient(160deg,#1c1f24 0%,#12161d 100%);color:#f5f5f7}",
+      ".vok-icloud-load-card{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:34px 40px;border-radius:26px;background:rgba(255,255,255,.72);box-shadow:0 14px 42px rgba(60,64,67,.12);min-width:300px}",
+      "#vok-icloud-loading.vok-gp-dark .vok-icloud-load-card{background:rgba(32,33,36,.92);box-shadow:0 14px 42px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.06)}",
+      ".vok-icloud-load-spin{width:68px;height:68px;margin-bottom:18px}",
+      ".vok-icloud-load-spin .vok-gp-mark{width:68px;height:68px;display:block}",
+      ".vok-icloud-load-title{font-size:20px;font-weight:600;letter-spacing:-.25px;margin-bottom:6px}",
+      ".vok-icloud-load-sub{font-size:13px;color:#5f6368;line-height:1.5}",
+      "#vok-icloud-loading.vok-gp-dark .vok-icloud-load-sub{color:#9aa0a6}",
+      ".vok-icloud-load-bar{width:170px;height:4px;border-radius:4px;background:#d7e6ff;overflow:hidden;margin-top:18px}",
+      ".vok-icloud-load-bar i{display:block;height:100%;width:42%;border-radius:4px;background:linear-gradient(90deg,#57b8ff,#0a66ff);animation:vok-gp-slide 1.35s ease-in-out infinite alternate}",
+      "#vok-icloud-loading.vok-gp-dark .vok-icloud-load-bar{background:#2a3442}"
     ].join("\n");
     try{if(!document.getElementById(STYLE_ID)){var st=document.createElement("style");st.id=STYLE_ID;st.textContent=CSS;(document.head||document.documentElement).appendChild(st)}}catch(e){}
     var isAlbum=function(){return /^#\/album(?:\/|$|\?)/.test(location.hash||"")};
     var LOADING_ID="vok-gphotos-loading",TOAST_ID="vok-gphotos-toast",toastTimer=null;
     var getInset=function(){try{var s=document.querySelector(".left-sidebar");if(s){var r=s.getBoundingClientRect();if(r.width>0&&r.right>0)return Math.ceil(r.right);if(r.width===0&&r.height===0)return 0}}catch(e){}return 149};
     var gpOpen=false,gpLastInset=0;
+    var icloudOpen=false,icloudLastInset=0,ICLOUD_LOADING_ID="vok-icloud-loading";
     var gpIsDark=function(){
       try{
         if(window.__isDarkMode===true)return true;
@@ -315,6 +349,12 @@ var GPAGE=function(){
     var hideLoading=function(){try{var el=document.getElementById(LOADING_ID);if(el&&el.parentNode)el.parentNode.removeChild(el)}catch(e){}};
     var hideToast=function(){try{var el=document.getElementById(TOAST_ID);if(el&&el.parentNode)el.parentNode.removeChild(el)}catch(e){}if(toastTimer){clearTimeout(toastTimer);toastTimer=null}};
     var showToast=function(text){hideToast();try{var el=document.createElement("div");el.id=TOAST_ID;el.setAttribute("role","status");el.textContent=text;document.body.appendChild(el);toastTimer=setTimeout(hideToast,4500)}catch(e){}};
+    var hideICloudLoading=function(){try{var el=document.getElementById(ICLOUD_LOADING_ID);if(el&&el.parentNode)el.parentNode.removeChild(el)}catch(e){}};
+    var showICloudLoading=function(inset){try{if(document.getElementById(ICLOUD_LOADING_ID))return;
+      var el=document.createElement("div");el.id=ICLOUD_LOADING_ID;el.style.left=(inset||getInset())+"px";el.setAttribute("role","status");el.setAttribute("aria-live","polite");if(gpDark)el.classList.add("vok-gp-dark");
+      el.innerHTML='<div class="vok-icloud-load-card"><div class="vok-icloud-load-spin">'+ICLOUD_PIN+'</div><div class="vok-icloud-load-title">Opening iCloud Photos</div><div class="vok-icloud-load-sub">Connecting to your iCloud library…</div><div class="vok-icloud-load-bar"><i></i></div></div>';
+      document.body.appendChild(el)}catch(e){}};
+    window.__vokICloudState=function(state){if(state==="failed"||state==="idle")icloudOpen=false;if(state==="docked")icloudOpen=true;hideICloudLoading();if(state==="failed")showToast("iCloud Photos opened outside OfficeKit.")};
     var showLoading=function(inset){
       try{
         if(document.getElementById(LOADING_ID))return;
@@ -336,13 +376,20 @@ var GPAGE=function(){
     };
     var open=function(ev){
       if(ev){try{ev.preventDefault();ev.stopPropagation()}catch(e){}}
-      gpOpen=true;gpLastInset=0;
+      gpOpen=true;gpLastInset=0;icloudOpen=false;hideICloudLoading();
       var inset=getInset();
       hideToast();showLoading(inset);
       try{console.log(OPEN+":"+inset)}catch(e){}
     };
     var keyOpen=function(ev){if(!ev)return;var k=ev.key||ev.code||"";if(k==="Enter"||k===" "||k==="Spacebar"||k==="Space"){open(ev)}};
     var bind=function(el){if(!el||el.__vokGPBound)return;el.__vokGPBound=true;el.addEventListener("click",open);el.addEventListener("keydown",keyOpen)};
+    var openICloud=function(ev){if(ev){try{ev.preventDefault();ev.stopPropagation()}catch(e){}}
+      gpOpen=false;hideLoading();hideToast();icloudOpen=true;icloudLastInset=0;
+      var inset=getInset();showICloudLoading(inset);
+      try{console.log("__VOK_GOOGLE_PHOTOS_CLOSE__")}catch(e){}
+      try{console.log("__VOK_ICLOUD_WEB__:"+inset)}catch(e){}};
+    var keyOpenICloud=function(ev){if(!ev)return;var k=ev.key||ev.code||"";if(k==="Enter"||k===" "||k==="Spacebar"||k==="Space")openICloud(ev)};
+    var bindICloud=function(el){if(!el||el.__vokICloudBound)return;el.__vokICloudBound=true;el.addEventListener("click",openICloud);el.addEventListener("keydown",keyOpenICloud)};
     var hideNative=function(){
       var els=document.querySelectorAll('.left-sidebar #left_sidebar_list .menu-item[data-id="album"],.vivo-tab-nav-item');
       for(var i=0;i<els.length;i++){var el=els[i];if(el.classList.contains("vivo-tab-nav-item")&&(el.textContent||"").trim()!=="Albums")continue;try{el.style.setProperty("display","none","important")}catch(e){}}
@@ -362,6 +409,36 @@ var GPAGE=function(){
       item.innerHTML='<div class="icon vok-gp-nav-icon">'+PIN+'</div><p class="name">Google Photos</p>';
       item.__vokGPBound=false;bind(item);
       orig.parentNode.insertBefore(item,orig);
+    };
+    var renderICloudNav=function(){
+      var orig=document.querySelector('.left-sidebar #left_sidebar_list .menu-item[data-id="album"]');
+      if(!orig||!orig.parentNode)return;
+      var cur=document.getElementById(ICLOUD_NAV_ID);if(cur&&cur.parentNode)cur.parentNode.removeChild(cur);
+      var item=orig.cloneNode(true);
+      item.id=ICLOUD_NAV_ID;item.className="la-tooltip menu-item vok-gp-nav vok-icloud-nav";
+      item.removeAttribute("data-id");item.removeAttribute("aria-describedby");item.removeAttribute("style");
+      item.setAttribute("role","button");item.setAttribute("tabindex","0");item.setAttribute("aria-label","Open iCloud Photos");item.title="Open iCloud Photos";
+      item.innerHTML='<div class="icon vok-gp-nav-icon">'+ICLOUD_PIN+'</div><p class="name">iCloud Photos</p>';
+      item.__vokICloudBound=false;bindICloud(item);
+      var g=document.getElementById(NAV_ID);
+      if(g&&g.parentNode===orig.parentNode)g.parentNode.insertBefore(item,g.nextSibling);else orig.parentNode.insertBefore(item,orig);
+    };
+    var renderICloudCard=function(){
+      var native=document.getElementById("homeAlbum");if(!native||!native.parentElement)return;
+      var host=native.parentElement,right=host.parentElement;if(!right)return;
+      var wrap=document.getElementById(ICLOUD_WRAP_ID);
+      if(wrap&&wrap.parentElement===right&&wrap.querySelector("#"+ICLOUD_CARD_ID))return;
+      if(wrap&&wrap.parentNode)wrap.parentNode.removeChild(wrap);
+      wrap=document.createElement("div");wrap.id=ICLOUD_WRAP_ID;wrap.className="album-card";
+      var card=document.createElement("div");card.id=ICLOUD_CARD_ID;
+      card.setAttribute("role","button");card.setAttribute("tabindex","0");card.setAttribute("aria-label","Open iCloud Photos");if(gpDark)card.classList.add("vok-gp-dark");
+      card.innerHTML='<div class="vok-gp-orb vok-gp-orb-a"></div><div class="vok-gp-orb vok-gp-orb-b"></div>'+
+        '<div class="vok-gp-home-head"><div class="vok-gp-home-mark">'+ICLOUD_PIN+'</div><span class="vok-gp-home-name">iCloud Photos</span><span class="vok-gp-home-tag">Opens in OfficeKit <span aria-hidden="true">↗</span></span></div>'+
+        '<div class="vok-gp-home-body"><div class="vok-gp-home-hero">'+ICLOUD_PIN+'</div><div class="vok-gp-home-title">Your photos, on every Apple device.</div><div class="vok-gp-home-copy">Sign in with your Apple ID to browse your iCloud Photos library inside OfficeKit.</div><div class="vok-gp-home-cta">Open iCloud Photos <span class="vok-gp-home-arrow" aria-hidden="true">→</span></div></div>'+
+        '<div class="vok-gp-home-foot"><span>Sign in with your Apple ID</span><span class="vok-gp-dot"></span><span>Stays signed in</span></div>';
+      wrap.appendChild(card);right.appendChild(wrap);
+      try{var hh=host.getBoundingClientRect().height;if(hh>0){wrap.style.flex="0 0 "+hh+"px";wrap.style.height=hh+"px";wrap.style.minHeight=hh+"px"}}catch(e){}
+      card.__vokICloudBound=false;bindICloud(card);
     };
     var renderCard=function(){
       var native=document.getElementById("homeAlbum");if(!native||!native.parentElement)return;
@@ -385,22 +462,29 @@ var GPAGE=function(){
         return;
       }
       try{document.documentElement.classList.remove("vok-gp-redirect")}catch(e){}
-      hideNative();renderNav();renderCard();
+      hideNative();renderNav();renderICloudNav();renderCard();renderICloudCard();
     };
     window.__vokGPRender=render;window.__vokGPOpen=open;
     window.addEventListener("hashchange",function(){render();setTimeout(render,40)});
-    try{document.addEventListener("click",function(ev){try{var t=ev.target;if(t&&t.closest&&t.closest(".left-sidebar .menu-item")&&!t.closest(".vok-gp-nav")){gpOpen=false;hideLoading();console.log("__VOK_GOOGLE_PHOTOS_CLOSE__")}}catch(e){}},true)}catch(e){}
+    try{document.addEventListener("click",function(ev){try{var t=ev.target;if(t&&t.closest&&t.closest(".left-sidebar .menu-item")){
+      if(!t.closest(".vok-gp-nav")){gpOpen=false;hideLoading();console.log("__VOK_GOOGLE_PHOTOS_CLOSE__")}
+      if(!t.closest(".vok-icloud-nav")){icloudOpen=false;hideICloudLoading();console.log("__VOK_ICLOUD_CLOSE__")}
+    }}catch(e){}},true)}catch(e){}
     try{new MutationObserver(function(){if(window.__vokGPT){return}window.__vokGPT=setTimeout(function(){window.__vokGPT=null;render()},70)}).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
     var gpSyncInset=function(){
       var left=getInset()+"px";
       var l=document.getElementById(LOADING_ID);if(l&&l.style.left!==left)l.style.left=left;
       if(gpOpen){var v=getInset();if(v!==gpLastInset){gpLastInset=v;try{console.log("__VOK_GOOGLE_PHOTOS_INSET__:"+v)}catch(e){}}}
+      var il=document.getElementById(ICLOUD_LOADING_ID);if(il&&il.style.left!==left)il.style.left=left;
+      if(icloudOpen){var iv=getInset();if(iv!==icloudLastInset){icloudLastInset=iv;try{console.log("__VOK_ICLOUD_INSET__:"+iv)}catch(e){}}}
     };
     var gpSyncTheme=function(){
       var d=gpIsDark();if(d===gpDark)return;
       gpDark=d;
       var l=document.getElementById(LOADING_ID);if(l){if(d)l.classList.add("vok-gp-dark");else l.classList.remove("vok-gp-dark")}
       var c=document.getElementById(CARD_ID);if(c){if(d)c.classList.add("vok-gp-dark");else c.classList.remove("vok-gp-dark")}
+      var ic=document.getElementById(ICLOUD_CARD_ID);if(ic){if(d)ic.classList.add("vok-gp-dark");else ic.classList.remove("vok-gp-dark")}
+      var il=document.getElementById(ICLOUD_LOADING_ID);if(il){if(d)il.classList.add("vok-gp-dark");else il.classList.remove("vok-gp-dark")}
     };
     setInterval(render,1500);
     setInterval(gpSyncInset,150);
@@ -486,6 +570,9 @@ var audioMsg=function(c){if(c==="toggle")audioToggle();else if(c==="stop")audioS
    remains usable as a fallback. */
 var gphotosProc=null,gphotosDock=null,gphotosDocked=false,gphotosLaunching=false,gphotosRunning=false,gphotosOwner=null;
 var GPINSET_FILE=path.join(el.app.getPath("userData"),"google-photos-inset.txt");
+var icloudProc=null,icloudDock=null,icloudDocked=false,icloudLaunching=false,icloudRunning=false,icloudOwner=null;
+var ICLOUD_INSET_FILE=path.join(el.app.getPath("userData"),"icloud-photos-inset.txt");
+var icloudUrl="https://www.icloud.com/photos/";
 var gphotosUrl="https://photos.google.com/login?hl=en";
 var GPDOCK_PS=path.join(process.resourcesPath,"english-patch-google-photos-dock.ps1");
 var gphotosBrowser=function(){
@@ -567,6 +654,7 @@ var startGooglePhotosDock=function(owner,insetCss){
 };
 var openGooglePhotos=function(sourceWc,insetCss){
   try{
+    if(icloudDocked||icloudLaunching||icloudRunning)try{stopICloudDock()}catch(e){}
     if(gphotosDocked||gphotosLaunching||gphotosRunning)return;
     gphotosOwner=sourceWc?el.BrowserWindow.fromWebContents(sourceWc):null;
     var browser=gphotosBrowser();
@@ -600,7 +688,115 @@ var openGooglePhotos=function(sourceWc,insetCss){
   }catch(e){gphotosProc=null;gphotosRunning=false;gphotosLaunching=false;setGPhotosUI("failed");try{el.shell.openExternal(gphotosUrl)}catch(_){}}
 };
 
-el.app.on("before-quit",function(){audioStop(true);try{stopGooglePhotosDock()}catch(e){}});
+var setICloudUI=function(state){try{if(icloudOwner&&!icloudOwner.isDestroyed())icloudOwner.webContents.executeJavaScript("window.__vokICloudState&&window.__vokICloudState("+JSON.stringify(state)+")",true).catch(function(){})}catch(e){}};
+var stopICloudDock=function(){
+  var active=icloudDocked||icloudLaunching||(icloudDock&&icloudDock.exitCode===null);
+  icloudDocked=false;icloudLaunching=false;
+  try{if(icloudDock&&icloudDock.exitCode===null)icloudDock.kill()}catch(e){}
+  icloudDock=null;
+  if(active){
+    icloudRunning=false;
+    try{if(icloudProc&&icloudProc.exitCode===null)icloudProc.kill()}catch(e){}
+    icloudProc=null;
+  }
+  setICloudUI("idle");
+};
+var startICloudDock=function(owner,insetCss){
+  try{
+    if(!owner||owner.isDestroyed()||!icloudProc||!icloudRunning)return false;
+    if(!fs.existsSync(GPDOCK_PS))return false;
+    var h=owner.getNativeWindowHandle(),hval=h.length>=8?h.readBigUInt64LE(0).toString():String(h.readUInt32LE(0));
+    var factor=1;try{factor=el.screen.getDisplayMatching(owner.getBounds()).scaleFactor||1}catch(e){}
+    var inset=Math.max(0,Math.round((insetCss||149)*factor));
+    var topClip=Math.round(30*factor);
+    var gutter=Math.round(7*factor);
+    try{fs.writeFileSync(ICLOUD_INSET_FILE,String(inset))}catch(e){}
+    var hp=spawn.call(cp,PS_EXE,["-NoProfile","-NonInteractive","-ExecutionPolicy","Bypass","-WindowStyle","Hidden","-File",GPDOCK_PS,"-Parent",hval,"-ChildPid",String(icloudProc.pid),"-Inset",String(inset),"-InsetFile",ICLOUD_INSET_FILE,"-TopClip",String(topClip),"-Gutter",String(gutter),"-TimeoutSeconds","20"],{windowsHide:true,stdio:["ignore","pipe","ignore"]});
+    icloudDock=hp;
+    var got="";
+    hp.stdout.setEncoding("utf8");
+    hp.stdout.on("data",function(d){
+      got+=d;
+      if(icloudDock===hp&&got.indexOf("DOCKED")>=0){icloudDocked=true;icloudLaunching=false;got="";setICloudUI("docked");return}
+      if(icloudDock===hp&&got.indexOf("FAILED no-browser-window")>=0){
+        icloudLaunching=false;icloudRunning=false;
+        try{if(icloudProc&&icloudProc.exitCode===null)icloudProc.kill()}catch(e){}
+        icloudProc=null;
+        try{el.shell.openExternal(icloudUrl)}catch(e){}
+        setICloudUI("failed");
+        return;
+      }
+      if(icloudDock===hp&&got.indexOf("FAILED")>=0&&icloudLaunching){icloudLaunching=false;setICloudUI("failed")}
+    });
+    hp.on("exit",function(){
+      if(icloudDock!==hp)return;
+      icloudDock=null;icloudDocked=false;
+      if(icloudLaunching){
+        icloudLaunching=false;icloudRunning=false;
+        try{if(icloudProc&&icloudProc.exitCode===null)icloudProc.kill()}catch(e){}
+        icloudProc=null;
+        setICloudUI("failed");
+        try{el.shell.openExternal(icloudUrl)}catch(e){}
+      }else if(icloudRunning){
+        icloudRunning=false;
+        try{if(icloudProc&&icloudProc.exitCode===null)icloudProc.kill()}catch(e){}
+        icloudProc=null;
+        setICloudUI("idle");
+      }
+    });
+    hp.on("error",function(){
+      if(icloudDock!==hp)return;
+      icloudDock=null;icloudDocked=false;
+      if(icloudLaunching){
+        icloudLaunching=false;icloudRunning=false;
+        try{if(icloudProc&&icloudProc.exitCode===null)icloudProc.kill()}catch(e){}
+        icloudProc=null;
+        try{el.shell.openExternal(icloudUrl)}catch(e){}
+        setICloudUI("failed");
+      }
+    });
+    return true;
+  }catch(e){icloudDock=null;icloudDocked=false;return false}
+};
+var openICloudWeb=function(sourceWc,insetCss){
+  try{
+    if(icloudDocked){setICloudUI("docked");return}
+    if(icloudLaunching||icloudRunning)return;
+    if(gphotosDocked||gphotosLaunching||gphotosRunning)try{stopGooglePhotosDock()}catch(e){}
+    icloudOwner=sourceWc?el.BrowserWindow.fromWebContents(sourceWc):null;
+    var browser=gphotosBrowser();
+    if(!browser){setICloudUI("failed");el.shell.openExternal(icloudUrl);return;}
+    var profile=path.join(el.app.getPath("userData"),"icloud-photos-browser");
+    var args=["--app="+icloudUrl,"--user-data-dir="+profile,"--window-size=1280,900","--no-first-run","--no-default-browser-check","--disable-extensions","--disable-component-update"];
+    var canDock=fs.existsSync(GPDOCK_PS)&&fs.existsSync(PS_EXE);
+    if(canDock)args.push("--window-position=-32000,-32000");
+    var gp=spawn.call(cp,browser,args,{detached:true,stdio:"ignore",windowsHide:false});
+    icloudProc=gp;
+    icloudRunning=true;icloudLaunching=canDock;
+    gp.on("error",function(){
+      if(icloudProc!==gp)return;
+      icloudProc=null;icloudRunning=false;icloudDocked=false;
+      var wasLaunching=icloudLaunching;icloudLaunching=false;
+      try{if(icloudDock&&icloudDock.exitCode===null)icloudDock.kill()}catch(e){}
+      if(wasLaunching){setICloudUI("failed");try{el.shell.openExternal(icloudUrl)}catch(e){}}
+      else setICloudUI("failed");
+    });
+    gp.on("exit",function(){
+      if(icloudProc!==gp)return;
+      icloudProc=null;icloudRunning=false;
+      var wasLaunching=icloudLaunching;icloudLaunching=false;icloudDocked=false;
+      try{if(icloudDock&&icloudDock.exitCode===null)icloudDock.kill()}catch(e){}
+      if(wasLaunching){setICloudUI("failed");try{el.shell.openExternal(icloudUrl)}catch(e){}}
+      else setICloudUI("idle");
+    });
+    gp.unref();
+    if(canDock){
+      if(!startICloudDock(icloudOwner,insetCss)){icloudRunning=false;icloudLaunching=false;icloudProc=null;try{gp.kill()}catch(e){}setICloudUI("failed");try{el.shell.openExternal(icloudUrl)}catch(e){}}
+    }else setICloudUI("failed");
+  }catch(e){icloudProc=null;icloudRunning=false;icloudLaunching=false;setICloudUI("failed");try{el.shell.openExternal(icloudUrl)}catch(_){}}
+};
+
+el.app.on("before-quit",function(){audioStop(true);try{stopGooglePhotosDock()}catch(e){}try{stopICloudDock()}catch(e){}});
 el.app.on("web-contents-created",function(e,wc){wc.on("dom-ready",function(){inject(wc);pushAudio([wc])});wc.on("console-message",function(ev,level,msg){if(!mine(wc))return;
   if(typeof msg==="string"&&msg.indexOf("__VOK_AUDIO__")===0)audioMsg(msg.slice(13));else if(typeof msg==="string"&&msg.indexOf("__VOK_GOOGLE_PHOTOS_INSET__:")===0){
     if((gphotosDocked||gphotosLaunching)&&gphotosOwner&&!gphotosOwner.isDestroyed()){
@@ -608,6 +804,14 @@ el.app.on("web-contents-created",function(e,wc){wc.on("dom-ready",function(){inj
         var ci=parseInt(msg.split(":")[1],10),cf=1;
         try{cf=el.screen.getDisplayMatching(gphotosOwner.getBounds()).scaleFactor||1}catch(e){}
         if(!isNaN(ci))fs.writeFileSync(GPINSET_FILE,String(Math.max(0,Math.round(ci*cf))));
+      }catch(e){}
+    }
+  }else if(typeof msg==="string"&&msg.indexOf("__VOK_ICLOUD_WEB__")===0){var ipcs=msg.split(":");openICloudWeb(wc,parseInt(ipcs[1],10)||149)}else if(msg==="__VOK_ICLOUD_CLOSE__")stopICloudDock();else if(typeof msg==="string"&&msg.indexOf("__VOK_ICLOUD_INSET__:")===0){
+    if((icloudDocked||icloudLaunching)&&icloudOwner&&!icloudOwner.isDestroyed()){
+      try{
+        var ici=parseInt(msg.split(":")[1],10),icf=1;
+        try{icf=el.screen.getDisplayMatching(icloudOwner.getBounds()).scaleFactor||1}catch(e){}
+        if(!isNaN(ici))fs.writeFileSync(ICLOUD_INSET_FILE,String(Math.max(0,Math.round(ici*icf))));
       }catch(e){}
     }
   }else if(typeof msg==="string"&&msg.indexOf("__VOK_GOOGLE_PHOTOS__")===0){var pcs=msg.split(":");openGooglePhotos(wc,parseInt(pcs[1],10)||149)}else if(msg==="__VOK_GOOGLE_PHOTOS_CLOSE__")stopGooglePhotosDock();else if(msg==="__VOK_CHECK_UPDATES__")manualCheck(wc);else if(msg==="__VOK_OPEN_GITHUB__"){try{el.shell.openExternal(REPO_URL)}catch(e){}}})});
