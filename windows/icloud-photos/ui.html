@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>iCloud Photos</title>
+<style>
+:root{
+  --bg:#131314; --topbar:#202124; --surface:#1f2023; --surface-2:#2a2d31; --search:#2a2d31;
+  --text:#e8eaed; --muted:#9aa0a6; --line:rgba(255,255,255,.09); --hover:rgba(255,255,255,.08);
+  --chip:#303134; --accent:#8ab4f8; --accent-2:#a8c7fa; --primary:#1a73e8; --primary-2:#1765cc;
+  --danger:#f28b82; --ok:#81c995; --focus:rgba(138,180,248,.26); --shadow:0 20px 60px rgba(0,0,0,.5);
+  --viewer:#000; --accent-contrast:#202124; color-scheme:dark;
+}
+:root[data-theme="light"]{
+  --bg:#fff; --topbar:#fff; --surface:#fff; --surface-2:#f1f3f4; --search:#f1f3f4;
+  --text:#202124; --muted:#5f6368; --line:#dadce0; --hover:rgba(60,64,67,.08);
+  --chip:#f1f3f4; --accent:#1a73e8; --accent-2:#174ea6; --primary:#1a73e8; --primary-2:#1765cc;
+  --danger:#c5221f; --ok:#188038; --focus:rgba(26,115,232,.22); --shadow:0 16px 50px rgba(60,64,67,.2);
+  --viewer:#000; --accent-contrast:#fff; color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:13.5px/1.45 'Google Sans',Roboto,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:var(--chip);border:1px solid transparent;border-radius:20px;padding:8px 14px;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+button:hover{background:var(--hover)}
+button.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+button.primary:hover{background:var(--primary-2);border-color:var(--primary-2)}
+button.primary:disabled{opacity:.4;cursor:default}
+button.danger{color:var(--danger)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input,select{font:inherit;color:inherit;background:var(--surface-2);border:1px solid transparent;border-radius:10px;padding:11px 12px;width:100%;outline:none}
+input::placeholder{color:var(--muted)}
+input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--focus)}
+#app{display:flex;flex-direction:column;height:100%}
+header{height:64px;display:flex;align-items:center;gap:16px;padding:0 18px;background:var(--topbar);border-bottom:1px solid var(--line);flex:none;position:relative;z-index:20}
+.brand{display:flex;align-items:center;gap:10px;min-width:0;white-space:nowrap}
+.logo{width:32px;height:32px;border-radius:9px;background:linear-gradient(140deg,#57b8ff,#0a66ff);display:flex;align-items:center;justify-content:center;flex:none;color:#fff;box-shadow:0 2px 7px rgba(10,102,255,.25)}
+.logo svg{width:21px;height:21px}
+.brand-name{font-size:20px;font-weight:500;letter-spacing:-.25px}
+#acct{font-weight:400;color:var(--muted);font-size:12px;margin-left:3px;max-width:30vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.search{flex:1;max-width:600px;min-width:120px;margin:0 auto;position:relative}
+.search svg{position:absolute;left:16px;top:50%;transform:translateY(-50%);width:19px;height:19px;color:var(--muted);pointer-events:none}
+#searchInput{height:44px;border-radius:24px;background:var(--search);border:1px solid transparent;padding:0 18px 0 46px;font-size:14px;color:var(--text)}
+#searchInput::-webkit-search-cancel-button{filter:invert(1);opacity:.55}
+:root[data-theme="light"] #searchInput::-webkit-search-cancel-button{filter:none}
+.actions{margin-left:auto;display:flex;gap:3px;align-items:center}
+.icon-btn{width:40px;height:40px;padding:0;border-radius:50%;border:0;background:transparent;color:var(--muted);display:flex;align-items:center;justify-content:center;flex:none}
+.icon-btn:hover{background:var(--hover);color:var(--text)}
+.icon-btn.danger{color:var(--danger)}
+.icon-btn svg{width:21px;height:21px}
+main{flex:1;min-height:0;overflow:auto}
+.card{max-width:440px;margin:9vh auto 0;background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:28px 30px 26px}
+.auth-logo{width:56px;height:56px;border-radius:16px;background:linear-gradient(140deg,#57b8ff,#0a66ff);display:flex;align-items:center;justify-content:center;color:#fff;margin-bottom:16px;box-shadow:0 5px 16px rgba(10,102,255,.24)}
+.auth-logo svg{width:32px;height:32px}
+.loading-view{min-height:calc(100vh - 64px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px}
+.loading-view .auth-logo{width:64px;height:64px;border-radius:18px;margin-bottom:18px}
+.loading-view .auth-logo svg{width:38px;height:38px}
+.loading-title{font-size:20px;font-weight:500;margin-bottom:6px}
+.loading-sub{font-size:13px;color:var(--muted)}
+.loading-spin{width:24px;height:24px;border-width:2px;margin-top:18px}
+.card h2{margin:0 0 5px;font-size:22px;font-weight:500;letter-spacing:-.25px}
+.card p.sub{margin:0 0 20px;color:var(--muted);font-size:13px;line-height:1.55}
+.field{margin:13px 0}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+.row{display:flex;gap:10px;align-items:center}
+.row > *{flex:1}
+.hint{font-size:11.5px;color:var(--muted);margin-top:12px;line-height:1.55}
+.error{color:var(--danger);background:rgba(242,139,130,.1);border:1px solid rgba(242,139,130,.26);border-radius:10px;padding:9px 11px;margin-top:12px;font-size:12px;white-space:pre-wrap}
+.hidden{display:none!important}
+#photos{min-height:100%}
+.toolbar{display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding:10px 22px;position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--line)}
+.toolbar .count{color:var(--text);font-size:14px;font-weight:500;margin-right:auto}
+.toolbar button{border:0;background:transparent;color:var(--muted);padding:7px 13px;border-radius:18px;font-size:13px}
+.toolbar button:hover{background:var(--hover);color:var(--text)}
+.toolbar button.primary{background:var(--primary);color:#fff;padding:8px 16px}
+.toolbar button.primary:hover{background:var(--primary-2)}
+.toolbar button.primary:disabled{background:var(--primary);color:#fff;opacity:.4}
+.progress{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 14px;margin:12px 22px;display:flex;align-items:center;gap:12px;color:var(--muted);font-size:12px}
+.bar{flex:1;height:5px;background:var(--surface-2);border-radius:4px;overflow:hidden}
+.bar > i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:2px;padding:2px 2px 0}
+.photo{position:relative;aspect-ratio:1/1;overflow:hidden;background:var(--surface-2);cursor:pointer;border:0;border-radius:2px}
+.photo img{width:100%;height:100%;object-fit:cover;display:block;background:var(--surface-2);transition:transform .2s ease,filter .2s ease}
+.photo:hover img{filter:brightness(.82);transform:scale(1.015)}
+.photo.sel{box-shadow:inset 0 0 0 4px var(--accent)}
+.photo .cb{position:absolute;top:8px;left:8px;width:22px;height:22px;border-radius:50%;border:2px solid #fff;background:rgba(15,15,16,.35);display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;line-height:1;opacity:0;transition:opacity .15s,background .15s,border-color .15s;z-index:2}
+.photo:hover .cb,.photo.sel .cb{opacity:1}
+.photo.sel .cb{background:var(--primary);border-color:var(--primary);color:#fff}
+.photo .meta{display:none}
+.photo .badge{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.62);color:#fff;border-radius:6px;font-size:10px;line-height:1.2;padding:3px 6px;z-index:2}
+.photo.filtered{display:none}
+#empty,#noResults{text-align:center;color:var(--muted);padding:16vh 20px;font-size:14px}
+#more{text-align:center;padding:22px}
+#toast{position:fixed;left:50%;bottom:22px;z-index:50;transform:translateX(-50%);background:rgba(30,30,32,.96);color:#fff;border-radius:10px;padding:10px 16px;font-size:12.5px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:80vw}
+#toast.show{opacity:1}
+.spinner{width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;display:inline-block;vertical-align:-3px}
+@keyframes spin{to{transform:rotate(360deg)}}
+#viewer{position:fixed;inset:0;z-index:40;background:var(--viewer);display:flex;flex-direction:column;color:#fff}
+#viewer button{background:rgba(255,255,255,.12);border-color:transparent;color:#fff}
+#viewer button:hover{background:rgba(255,255,255,.22)}
+.viewer-bar{display:flex;align-items:center;gap:10px;padding:9px 16px;background:rgba(0,0,0,.35);backdrop-filter:blur(8px);flex:none}
+.viewer-title{flex:1;min-width:0;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.viewer-actions{display:flex;gap:6px;flex:none}
+.viewer-stage{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;padding:14px;overflow:hidden}
+#viewerImg{max-width:100%;max-height:100%;object-fit:contain;display:block;border-radius:2px}
+.viewer-nav{position:absolute;top:50%;transform:translateY(-50%);width:46px;height:46px;border-radius:50%;font-size:28px;line-height:1;cursor:pointer;z-index:2;padding:0;display:flex;align-items:center;justify-content:center}
+#viewerPrev{left:16px}#viewerNext{right:16px}
+.viewer-nav:disabled{opacity:.2;cursor:default}
+.viewer-spinner{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+#viewer .spinner{width:30px;height:30px;border-width:3px;border-color:rgba(255,255,255,.25);border-top-color:#fff}
+.viewer-meta{padding:6px 16px 14px;text-align:center;color:rgba(255,255,255,.7);font-size:11.5px;flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:var(--surface-2);border:2px solid var(--bg);border-radius:8px}
+::-webkit-scrollbar-track{background:transparent}
+@media (max-width:820px){
+  #acct{display:none}
+  .brand-name{font-size:18px}
+  .search{max-width:320px}
+  .card{margin:6vh 16px 0;padding:24px 22px}
+  #grid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">
+      <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a3.5 3.5 0 0 0 .5-7 5.5 5.5 0 0 0-10.6-1.4A4 4 0 0 0 7 18Z"/><path d="m9 14 2 2 4-4"/></svg></span>
+      <span class="brand-name">iCloud Photos</span>
+      <span id="acct"></span>
+    </div>
+    <div class="search hidden">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4.2-4.2"/></svg>
+      <input id="searchInput" type="search" placeholder="Search your photos" autocomplete="off" spellcheck="false" aria-label="Search your photos">
+    </div>
+    <div class="actions">
+      <button id="btnDownloads" class="icon-btn hidden" title="Open Downloads Folder" aria-label="Open Downloads Folder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5A2 2 0 0 1 5.5 5.5h4l2 2h7A2 2 0 0 1 20.5 9.5v7a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M3.5 10.5h17"/></svg></button>
+      <button id="btnRefresh" class="icon-btn hidden" title="Refresh" aria-label="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.9-4"/><path d="M4.5 4v4.5H9"/><path d="M4 13a8 8 0 0 0 14.9 4"/><path d="M19.5 20v-4.5H15"/></svg></button>
+      <button id="btnLogout" class="icon-btn danger hidden" title="Sign out" aria-label="Sign out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><path d="m15 16 4-4-4-4"/><path d="M19 12H9"/></svg></button>
+      <button id="btnClose" class="icon-btn" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section id="loading" class="loading-view">
+      <div class="auth-logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a3.5 3.5 0 0 0 .5-7 5.5 5.5 0 0 0-10.6-1.4A4 4 0 0 0 7 18Z"/><path d="m9 14 2 2 4-4"/></svg></div>
+      <div class="loading-title">Loading iCloud Photos</div>
+      <div class="loading-sub">Connecting to your library…</div>
+      <span class="spinner loading-spin" aria-hidden="true"></span>
+    </section>
+    <section id="login" class="card hidden">
+      <div class="auth-logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a3.5 3.5 0 0 0 .5-7 5.5 5.5 0 0 0-10.6-1.4A4 4 0 0 0 7 18Z"/><path d="m9 14 2 2 4-4"/></svg></div>
+      <h2>Sign in to iCloud Photos</h2>
+      <p class="sub">Your Apple ID and password go only to Apple. Use the six-digit code from your trusted devices when asked.</p>
+      <div class="field"><label for="appleId">Apple ID</label><input id="appleId" type="email" autocomplete="username" placeholder="name@example.com"></div>
+      <div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" placeholder="Apple ID password"></div>
+      <div class="row"><button id="btnLogin" class="primary" style="flex:0 0 auto">Sign in</button><span id="loginSpin" class="hidden"><span class="spinner"></span> Signing in…</span></div>
+      <div id="loginError" class="error hidden"></div>
+      <div class="hint">Apple may ask for a two-factor code. Your password is not stored; iCloud session cookies are kept in Application Support on this Mac.</div>
+    </section>
+
+    <section id="twofa" class="card hidden">
+      <div class="auth-logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a3.5 3.5 0 0 0 .5-7 5.5 5.5 0 0 0-10.6-1.4A4 4 0 0 0 7 18Z"/><path d="m9 14 2 2 4-4"/></svg></div>
+      <h2>Two-factor authentication</h2>
+      <p class="sub" id="twofaMsg">Enter the six-digit code shown on your Apple devices.</p>
+      <div class="field"><label for="twofaCode">Code</label><input id="twofaCode" inputmode="numeric" maxlength="6" placeholder="123456"></div>
+      <div class="row"><button id="btnTwofa" class="primary" style="flex:0 0 auto">Verify</button><button id="btnTwofaBack" style="flex:0 0 auto">Sign in again</button></div>
+      <div id="twofaError" class="error hidden"></div>
+    </section>
+
+    <section id="twosa" class="card hidden">
+      <div class="auth-logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a3.5 3.5 0 0 0 .5-7 5.5 5.5 0 0 0-10.6-1.4A4 4 0 0 0 7 18Z"/><path d="m9 14 2 2 4-4"/></svg></div>
+      <h2>Two-step authentication</h2>
+      <p class="sub">Choose a trusted device, then enter the code it receives.</p>
+      <div class="field"><label for="twofaDevice">Trusted device</label><select id="twofaDevice"></select></div>
+      <div class="row"><button id="btnSend2sa" class="primary" style="flex:0 0 auto">Send code</button></div>
+      <div class="field"><label for="twosaCode">Code</label><input id="twosaCode" inputmode="numeric" maxlength="6" placeholder="123456"></div>
+      <div class="row"><button id="btnTwosa" class="primary" style="flex:0 0 auto">Verify</button><button id="btnTwosaBack" style="flex:0 0 auto">Sign in again</button></div>
+      <div id="twosaError" class="error hidden"></div>
+    </section>
+
+    <section id="photos" class="hidden">
+      <div class="toolbar">
+        <span class="count" id="count"></span>
+        <button id="btnSelectAll">Select all</button>
+        <button id="btnSelectNone">Clear</button>
+        <button id="btnDownload" class="primary" disabled>Download selected</button>
+      </div>
+      <div id="progress" class="progress hidden"><span id="progressText">Downloading…</span><span class="bar"><i id="progressBar"></i></span><span id="progressPct"></span></div>
+      <div id="grid"></div>
+      <div id="empty" class="hidden">No photos appear in your iCloud library yet.</div>
+      <div id="noResults" class="hidden">No photos match your search.</div>
+      <div id="more" class="hidden"><button id="btnMore">Load more</button></div>
+    </section>
+  </main>
+</div>
+<div id="viewer" class="hidden">
+  <div class="viewer-bar">
+    <div class="viewer-title" id="viewerName"></div>
+    <div class="viewer-actions">
+      <button id="viewerSelect">Select</button>
+      <button id="viewerDownload">Download</button>
+      <button id="viewerClose">Close</button>
+    </div>
+  </div>
+  <div class="viewer-stage" id="viewerStage">
+    <button id="viewerPrev" class="viewer-nav" title="Previous">‹</button>
+    <img id="viewerImg" alt="">
+    <div id="viewerSpinner" class="viewer-spinner"><span class="spinner"></span></div>
+    <button id="viewerNext" class="viewer-nav" title="Next">›</button>
+  </div>
+  <div class="viewer-meta" id="viewerMeta"></div>
+</div>
+<div id="toast"></div>
+<script>
+"use strict";
+const PARAMS = new URLSearchParams(location.search);
+const TOKEN = PARAMS.get("token") || "";
+const THEME = PARAMS.get("theme") || (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+document.documentElement.dataset.theme = THEME;
+const $ = (id) => document.getElementById(id);
+let view = "login";
+let photos = [];
+let selected = new Set();
+let offset = 0;
+let hasMore = false;
+let loading = false;
+let pollTimer = null;
+let viewerIndex = -1;
+let query = "";
+let statusTries = 0;
+
+function qs(path) {
+  return path + (path.includes("?") ? "&" : "?") + "token=" + encodeURIComponent(TOKEN);
+}
+async function api(path, opts = {}) {
+  const res = await fetch(qs(path), Object.assign({ headers: { "Content-Type": "application/json" } }, opts));
+  let data = {};
+  try { data = await res.json(); } catch (e) {}
+  if (!res.ok && data && !data.message) data.message = "Request failed (" + res.status + ")";
+  return data;
+}
+function show(name) {
+  view = name;
+  for (const id of ["loading", "login", "twofa", "twosa", "photos"]) $(id).classList.toggle("hidden", id !== name);
+  const photosView = name === "photos";
+  const sw = document.querySelector(".search");
+  if (sw) sw.classList.toggle("hidden", !photosView);
+  for (const id of ["btnDownloads", "btnRefresh"]) {
+    const b = $(id);
+    if (b) b.classList.toggle("hidden", !photosView);
+  }
+  $("btnLogout").classList.toggle("hidden", name !== "photos");
+}
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.classList.remove("show"), 3200);
+}
+function err(id, msg) {
+  const e = $(id);
+  if (!msg) { e.classList.add("hidden"); e.textContent = ""; return; }
+  e.textContent = msg;
+  e.classList.remove("hidden");
+}
+function closePanel() {
+  try { window.parent.postMessage({ type: "vok-icloud-close" }, "*"); } catch (e) {}
+  try { window.close(); } catch (e) {}
+}
+function fmtDate(s) {
+  if (!s) return "";
+  const d = new Date(s);
+  if (isNaN(d)) return "";
+  return d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+}
+function setBusy(on) {
+  $("btnLogin").disabled = on;
+  $("loginSpin").classList.toggle("hidden", !on);
+}
+async function loadStatus() {
+  let s = null;
+  try { s = await api("/api/status"); } catch (e) {}
+  if (!s || !s.ok) {
+    if (statusTries < 24) { statusTries++; show("loading"); setTimeout(loadStatus, 500); return; }
+    show("login");
+    err("loginError", (s && s.message) || "The iCloud service is not responding.");
+    return;
+  }
+  statusTries = 0;
+  $("acct").textContent = s.account ? "· " + s.account : "";
+  if (s.import_error) { err("loginError", s.import_error); }
+  if (s.state === "starting") { show("loading"); setTimeout(loadStatus, 700); return; }
+  if (s.state === "ready") {
+    show("photos");
+    if (!photos.length) loadPhotos(true);
+  } else if (s.state === "needs_2fa") {
+    show("twofa");
+  } else if (s.state === "needs_2sa") {
+    show("twosa");
+  } else {
+    show("login");
+  }
+}
+async function doLogin() {
+  err("loginError", "");
+  const apple_id = $("appleId").value.trim();
+  const password = $("password").value;
+  if (!apple_id || !password) { err("loginError", "Enter your Apple ID and password."); return; }
+  setBusy(true);
+  const r = await api("/api/login", { method: "POST", body: JSON.stringify({ apple_id, password }) });
+  setBusy(false);
+  $("password").value = "";
+  if (r.ok) {
+    $("acct").textContent = "· " + apple_id;
+    photos = []; offset = 0; selected.clear();
+    show("photos"); $("btnLogout").classList.remove("hidden");
+    loadPhotos(true);
+  } else if (r.needs_2fa) {
+    $("twofaMsg").textContent = r.message || "Enter the six-digit code shown on your Apple devices.";
+    show("twofa"); $("twofaCode").focus();
+  } else if (r.needs_2sa) {
+    const sel = $("twofaDevice");
+    sel.innerHTML = "";
+    (r.devices || []).forEach((d) => {
+      const o = document.createElement("option");
+      o.value = String(d.index);
+      o.textContent = (d.name || "Apple device") + (d.phone ? " · " + d.phone : "");
+      sel.appendChild(o);
+    });
+    show("twosa");
+  } else {
+    err("loginError", r.message || "Sign-in failed.");
+  }
+}
+async function do2fa() {
+  err("twofaError", "");
+  const code = $("twofaCode").value.trim();
+  if (!/^\d{6}$/.test(code)) { err("twofaError", "Enter the six-digit code."); return; }
+  $("btnTwofa").disabled = true;
+  const r = await api("/api/2fa", { method: "POST", body: JSON.stringify({ code }) });
+  $("btnTwofa").disabled = false;
+  if (r.ok) { photos = []; offset = 0; show("photos"); $("btnLogout").classList.remove("hidden"); loadPhotos(true); }
+  else err("twofaError", r.message || "The code was not accepted.");
+}
+async function send2sa() {
+  err("twosaError", "");
+  const index = parseInt($("twofaDevice").value || "0", 10);
+  const r = await api("/api/2sa/send", { method: "POST", body: JSON.stringify({ index }) });
+  if (r.ok) toast("Code sent to the selected device."); else err("twosaError", r.message || "Could not send the code.");
+}
+async function do2sa() {
+  err("twosaError", "");
+  const code = $("twosaCode").value.trim();
+  if (!/^\d{6}$/.test(code)) { err("twosaError", "Enter the six-digit code."); return; }
+  const r = await api("/api/2sa/verify", { method: "POST", body: JSON.stringify({ code }) });
+  if (r.ok) { photos = []; offset = 0; show("photos"); $("btnLogout").classList.remove("hidden"); loadPhotos(true); }
+  else err("twosaError", r.message || "The code was not accepted.");
+}
+function updateCount() {
+  const visible = document.querySelectorAll("#grid .photo:not(.filtered)").length;
+  const base = query.trim() ? visible + " of " + photos.length : photos.length + (hasMore ? "+" : "");
+  $("count").textContent = base + " photos" + (selected.size ? " · " + selected.size + " selected" : "");
+  $("btnDownload").disabled = selected.size === 0;
+  $("btnDownload").textContent = selected.size ? "Download selected (" + selected.size + ")" : "Download selected";
+}
+function applyFilter() {
+  const q = query.trim().toLowerCase();
+  let visible = 0;
+  document.querySelectorAll("#grid .photo").forEach((card) => {
+    const ok = !q || (card.dataset.search || "").includes(q);
+    card.classList.toggle("filtered", !ok);
+    if (ok) visible++;
+  });
+  const nr = $("noResults");
+  if (nr) nr.classList.toggle("hidden", !(q && visible === 0 && photos.length > 0));
+  updateCount();
+}
+function openViewer(i) {
+  if (i < 0 || i >= photos.length) return;
+  viewerIndex = i;
+  $("viewer").classList.remove("hidden");
+  updateViewer();
+  try { window.parent.postMessage({ type: "vok-icloud-viewer", open: true }, "*"); } catch (e) {}
+}
+function closeViewer() {
+  $("viewer").classList.add("hidden");
+  viewerIndex = -1;
+  const img = $("viewerImg"); img.removeAttribute("src"); img.onload = img.onerror = null;
+  try { window.parent.postMessage({ type: "vok-icloud-viewer", open: false }, "*"); } catch (e) {}
+}
+function viewerCurrent() { return viewerIndex >= 0 ? photos[viewerIndex] : null; }
+function updateViewer() {
+  const p = viewerCurrent();
+  if (!p) { closeViewer(); return; }
+  $("viewerName").textContent = p.filename;
+  $("viewerMeta").textContent = [fmtDate(p.date), p.type === "movie" ? "Video" : "", p.live ? "Live Photo" : ""].filter(Boolean).join(" · ");
+  $("viewerPrev").disabled = viewerIndex <= 0;
+  $("viewerNext").disabled = viewerIndex >= photos.length - 1 && !hasMore;
+  $("viewerSelect").textContent = selected.has(p.id) ? "Deselect" : "Select";
+  const img = $("viewerImg"), sp = $("viewerSpinner");
+  sp.classList.remove("hidden");
+  img.onload = () => sp.classList.add("hidden");
+  img.onerror = () => { sp.classList.add("hidden"); $("viewerMeta").textContent = "Preview unavailable — use Download"; };
+  img.src = qs("/api/full?id=" + encodeURIComponent(p.id));
+}
+async function viewerGo(delta) {
+  let n = viewerIndex + delta;
+  if (n < 0) return;
+  if (n >= photos.length) {
+    if (!hasMore || loading) return;
+    await loadPhotos(false);
+    if (n >= photos.length) return;
+  }
+  viewerIndex = n;
+  updateViewer();
+}
+function toggleSelection(p) {
+  if (selected.has(p.id)) selected.delete(p.id); else selected.add(p.id);
+  const card = [...document.querySelectorAll("#grid .photo")].find((e) => e.dataset.id === p.id);
+  if (card) {
+    card.classList.toggle("sel", selected.has(p.id));
+    const cb = card.querySelector(".cb");
+    if (cb) cb.textContent = selected.has(p.id) ? "✓" : "";
+  }
+  if (viewerCurrent() && viewerCurrent().id === p.id) $("viewerSelect").textContent = selected.has(p.id) ? "Deselect" : "Select";
+  updateCount();
+}
+async function viewerDownload() {
+  const p = viewerCurrent();
+  if (!p) return;
+  $("viewerMeta").textContent = "Starting download…";
+  await downloadIds([p.id], false);
+}
+function makeCard(p, idx) {
+  const card = document.createElement("div");
+  card.className = "photo" + (selected.has(p.id) ? " sel" : "");
+  card.dataset.id = p.id;
+  card.dataset.search = ((p.filename || "") + " " + (fmtDate(p.date) || "")).toLowerCase();
+  card.title = p.filename + (p.date ? "\n" + fmtDate(p.date) : "");
+  const img = document.createElement("img");
+  img.loading = "lazy";
+  img.alt = p.filename;
+  img.src = qs("/api/thumb?id=" + encodeURIComponent(p.id));
+  img.onerror = () => { img.style.visibility = "hidden"; };
+  const cb = document.createElement("span");
+  cb.className = "cb";
+  cb.textContent = selected.has(p.id) ? "✓" : "";
+  const meta = document.createElement("div");
+  meta.className = "meta";
+  meta.textContent = fmtDate(p.date) || p.filename;
+  card.appendChild(img); card.appendChild(cb); card.appendChild(meta);
+  if (p.type === "movie") {
+    const b = document.createElement("span");
+    b.className = "badge"; b.textContent = "Video"; card.appendChild(b);
+  } else if (p.live) {
+    const b = document.createElement("span");
+    b.className = "badge"; b.textContent = "Live"; card.appendChild(b);
+  }
+  cb.title = "Select";
+  cb.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); toggleSelection(p); };
+  card.onclick = (ev) => { if (ev.target === cb) return; openViewer(idx); };
+  return card;
+}
+async function loadPhotos(reset) {
+  if (loading) return;
+  loading = true;
+  if (reset) { photos = []; offset = 0; selected.clear(); $("grid").innerHTML = ""; }
+  const r = await api("/api/photos?offset=" + offset + "&limit=60");
+  loading = false;
+  if (!r || !r.ok) { toast((r && r.message) || "Could not load photos."); return; }
+  const grid = $("grid");
+  r.photos.forEach((p) => { grid.appendChild(makeCard(p, photos.length)); photos.push(p); });
+  offset += r.photos.length;
+  hasMore = !!r.has_more;
+  $("more").classList.toggle("hidden", !hasMore);
+  $("empty").classList.toggle("hidden", photos.length > 0 || hasMore);
+  updateCount();
+  if (query) applyFilter();
+}
+async function downloadIds(ids, clearSelection) {
+  if (!ids || !ids.length) return;
+  $("progress").classList.remove("hidden");
+  $("btnDownload").disabled = true;
+  $("progressText").textContent = "Starting download…";
+  $("progressBar").style.width = "0%";
+  $("progressPct").textContent = "";
+  const r = await api("/api/download", { method: "POST", body: JSON.stringify({ ids }) });
+  if (!r.ok) { toast(r.message || "Could not start the download."); $("progress").classList.add("hidden"); updateCount(); return; }
+  const job = r.job;
+  clearInterval(pollTimer);
+  pollTimer = setInterval(async () => {
+    const s = await api("/api/job?id=" + encodeURIComponent(job.id));
+    if (!s.ok) { clearInterval(pollTimer); toast(s.message || "Download lost."); return; }
+    const j = s.job;
+    const pct = j.total ? Math.round(100 * j.done / j.total) : 0;
+    $("progressText").textContent = j.status === "done" ? "Downloaded " + j.files.length + " item(s)" : "Downloading " + j.done + " of " + j.total + "…";
+    $("progressBar").style.width = pct + "%";
+    $("progressPct").textContent = pct + "%";
+    if (j.status === "done") {
+      clearInterval(pollTimer);
+      $("btnDownload").disabled = selected.size === 0;
+      if (j.errors && j.errors.length) toast("Finished with " + j.errors.length + " error(s): " + j.errors[0]);
+      else toast("Saved " + j.files.length + " item(s) to Pictures/iCloud Photos.");
+      if (clearSelection) {
+        selected.clear();
+        document.querySelectorAll(".photo.sel").forEach((e) => e.classList.remove("sel"));
+        document.querySelectorAll(".photo .cb").forEach((e) => { e.textContent = ""; });
+      }
+      $("progressBar").style.width = "100%";
+      $("progressText").textContent = "Done — Pictures/iCloud Photos";
+      $("progressPct").textContent = "";
+      if (viewerIndex >= 0) { $("viewerMeta").textContent = "Saved to Pictures/iCloud Photos"; $("viewerSelect").textContent = selected.has(photos[viewerIndex].id) ? "Deselect" : "Select"; }
+      updateCount();
+      setTimeout(() => $("progress").classList.add("hidden"), 4000);
+    }
+  }, 700);
+}
+async function downloadSelected() { if (!selected.size) return; await downloadIds(Array.from(selected), true); }
+$("btnLogin").onclick = doLogin;
+$("password").addEventListener("keydown", (e) => { if (e.key === "Enter") doLogin(); });
+$("btnTwofa").onclick = do2fa;
+$("twofaCode").addEventListener("keydown", (e) => { if (e.key === "Enter") do2fa(); });
+$("btnTwofaBack").onclick = () => { show("login"); };
+$("btnSend2sa").onclick = send2sa;
+$("btnTwosa").onclick = do2sa;
+$("twosaCode").addEventListener("keydown", (e) => { if (e.key === "Enter") do2sa(); });
+$("btnTwosaBack").onclick = () => { show("login"); };
+$("btnSelectAll").onclick = () => { photos.forEach((p) => selected.add(p.id)); document.querySelectorAll("#grid .photo").forEach((e) => { e.classList.add("sel"); e.querySelector(".cb").textContent = "✓"; }); updateCount(); };
+$("btnSelectNone").onclick = () => { selected.clear(); document.querySelectorAll("#grid .photo").forEach((e) => { e.classList.remove("sel"); e.querySelector(".cb").textContent = ""; }); updateCount(); };
+$("btnDownload").onclick = downloadSelected;
+$("viewerClose").onclick = closeViewer;
+$("viewerPrev").onclick = (e) => { e.stopPropagation(); viewerGo(-1); };
+$("viewerNext").onclick = (e) => { e.stopPropagation(); viewerGo(1); };
+$("viewerDownload").onclick = (e) => { e.stopPropagation(); viewerDownload(); };
+$("viewerSelect").onclick = (e) => { e.stopPropagation(); const p = viewerCurrent(); if (p) toggleSelection(p); };
+$("viewerStage").onclick = (e) => { if (e.target === $("viewerStage")) closeViewer(); };
+$("viewerImg").onclick = (e) => e.stopPropagation();
+$("searchInput").addEventListener("input", (e) => { query = e.target.value; applyFilter(); });
+$("btnMore").onclick = () => loadPhotos(false);
+$("btnRefresh").onclick = () => { photos = []; offset = 0; selected.clear(); $("grid").innerHTML = ""; loadStatus(); loadPhotos(true); };
+$("btnDownloads").onclick = () => api("/api/open-downloads", { method: "POST", body: "{}" });
+$("btnLogout").onclick = async () => {
+  await api("/api/logout", { method: "POST", body: "{}" });
+  photos = []; offset = 0; selected.clear(); query = ""; $("grid").innerHTML = ""; $("acct").textContent = "";
+  if ($("searchInput")) $("searchInput").value = "";
+  $("btnLogout").classList.add("hidden"); show("login");
+};
+$("btnClose").onclick = closePanel;
+document.addEventListener("keydown", (e) => {
+  const v = $("viewer");
+  if (v && !v.classList.contains("hidden")) {
+    if (e.key === "Escape") { e.preventDefault(); closeViewer(); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); viewerGo(-1); }
+    else if (e.key === "ArrowRight") { e.preventDefault(); viewerGo(1); }
+    return;
+  }
+  if (e.key === "Escape") closePanel();
+});
+loadStatus();
+</script>
+</body>
+</html>

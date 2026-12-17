@@ -1,0 +1,55 @@
+name: Build Windows iCloud service
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'windows/icloud-photos/**'
+      - '.github/workflows/windows-icloud-service.yml'
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check --upgrade pip
+          python -m pip install --disable-pip-version-check "pyicloud==2026.10.1" pillow pillow-heif pyinstaller
+      - name: Build one-file service
+        shell: pwsh
+        run: |
+          pyinstaller --noconfirm --clean --onefile --noconsole `
+            --name english-patch-icloud-service `
+            --collect-submodules pyicloud `
+            windows/icloud-photos/service.py
+      - name: Smoke test the service
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = Join-Path $env:RUNNER_TEMP 'icloud-smoke'
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          Copy-Item 'windows/icloud-photos/ui.html' (Join-Path $dir 'ui.html')
+          $env:VOK_ICLOUD_DIR = $dir
+          $env:VOK_ICLOUD_MOCK = '1'
+          $p = Start-Process -FilePath 'dist/english-patch-icloud-service.exe' -PassThru -WindowStyle Hidden
+          $sf = Join-Path $dir 'server.json'
+          for ($i = 0; $i -lt 30; $i++) { if (Test-Path $sf) { break }; Start-Sleep -Milliseconds 500 }
+          if (-not (Test-Path $sf)) { throw 'server.json was not created' }
+          $state = Get-Content $sf -Raw | ConvertFrom-Json
+          $base = "http://127.0.0.1:$($state.port)"
+          $status = Invoke-WebRequest -UseBasicParsing "$base/api/status?token=$($state.token)"
+          if ($status.Content -notmatch '"state":\s*"ready"') { throw "unexpected status: $($status.Content)" }
+          $ui = Invoke-WebRequest -UseBasicParsing "$base/?token=$($state.token)"
+          if ($ui.Content -notmatch 'Search your photos') { throw 'UI was not served' }
+          Stop-Process -Id $p.Id -Force
+          Write-Host 'Windows iCloud service smoke test passed.'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-icloud-service
+          path: dist/english-patch-icloud-service.exe
+          if-no-files-found: error
