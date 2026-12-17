@@ -44,6 +44,7 @@ jobs:
           $base = "http://127.0.0.1:$($state.port)"
           $status = Invoke-WebRequest -UseBasicParsing "$base/api/status?token=$($state.token)"
           if ($status.Content -notmatch '"state":\s*"ready"') { throw "unexpected status: $($status.Content)" }
+          if ($status.Content -notmatch '"import_error":\s*""') { throw "pyicloud could not be imported: $($status.Content)" }
           $ui = Invoke-WebRequest -UseBasicParsing "$base/?token=$($state.token)"
           if ($ui.Content -notmatch 'Search your photos') { throw 'UI was not served' }
           Stop-Process -Id $p.Id -Force

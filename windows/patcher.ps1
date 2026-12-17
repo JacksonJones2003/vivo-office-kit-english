@@ -375,6 +375,7 @@ if ($Command -eq 'restore') {
     Restore-VControl
     Remove-Item -LiteralPath (Join-Path $res "english-patch-bt-audio.ps1") -Force -ErrorAction SilentlyContinue
     Remove-Item -LiteralPath (Join-Path $res "english-patch-google-photos-dock.ps1") -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath (Join-Path $res "english-patch-icloud-service.exe") -Force -ErrorAction SilentlyContinue
     Write-Output "Restored the original Chinese version."; exit 0
 }
 if ($Command -ne 'install') { Fail 1 "Unknown command '$Command'" }
@@ -464,6 +465,7 @@ try {
 try { Copy-Item -LiteralPath (Join-Path $Patch "bt-audio.ps1") -Destination (Join-Path $res "english-patch-bt-audio.ps1") -Force -ErrorAction Stop } catch {}
 # Experimental docking helper: embeds the standalone Chrome/Edge Google Photos window in OfficeKit.
 try { Copy-Item -LiteralPath (Join-Path $Patch "google-photos-dock.ps1") -Destination (Join-Path $res "english-patch-google-photos-dock.ps1") -Force -ErrorAction Stop } catch {}
+try { Copy-Item -LiteralPath (Join-Path $Patch "english-patch-icloud-service.exe") -Destination (Join-Path $res "english-patch-icloud-service.exe") -Force -ErrorAction Stop } catch {}
 $vst = Patch-VControl
 try { [IO.File]::WriteAllText($marker, "patch=$PATCH_VERSION`nmode=$($plan.mode)`ndetail=$($plan.detail)`nplatform=windows`nvcontrol=$vst`n$(if ($script:BridgeOn) { "bridge=1`n" })", (New-Object Text.UTF8Encoding($false))) } catch {}
 
