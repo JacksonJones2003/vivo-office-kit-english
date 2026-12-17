@@ -14,7 +14,7 @@ and the phone mirroring and PC mode windows.
 >   back into Chinese until you run the installer again.
 > - It is unofficial and not affiliated with or endorsed by vivo. Use it at your own risk.
 
-> **New in 1.10.0:** **Google Photos replaces the visible Albums feature on Mac.** A Google Photos card and sidebar entry open the real Google Photos site in installed Chrome or Edge with a dedicated persistent profile, with an in-app loading screen. Also includes the full English translation for vivo Office Kit 7.2.1, the English Remote PC helper, and the calendar fixes from 1.9.19.
+> **New in 1.10.1:** the Mac helper now accepts both the old `vivo-office-kit-english-mac` GitHub address and the current `vivo-office-kit-english` address, so the repository rename can no longer make update checks fail. This release also carries the Google Photos replacement for the Albums feature from 1.10.0: a Google Photos card and sidebar entry open the real Google Photos site in installed Chrome or Edge with a dedicated persistent profile, with an in-app loading screen. It includes the full English translation for vivo Office Kit 7.2.1, the English Remote PC helper, and the calendar fixes from 1.9.19.
 
 > **Windows:** the Windows patch also includes the 7.2.1 translation and English Remote PC helper (test build, statically checked). See the [Windows README](windows/README.md) and the [Windows releases](https://github.com/JacksonJones2003/vivo-office-kit-english/releases?q=windows&expanded=true).
 
@@ -31,7 +31,7 @@ You need the China edition of vivo Office Kit already installed from vivo's own 
 A window appears. Click **Install English**, let it quit vivo Office Kit, enter your Mac password if asked.
 It then offers to **keep English after vivo updates** (see below). Finally click **Open vivo Office Kit**.
 
-**Or download the zip:** get the zip from the [latest release](https://github.com/JacksonJones2003/vivo-office-kit-english-mac/releases/latest),
+**Or download the zip:** get the zip from the [latest release](https://github.com/JacksonJones2003/vivo-office-kit-english/releases/latest),
 unzip it, then right-click **Install English Patch.command** and choose **Open**. (macOS blocks a plain
 double-click on files downloaded from the internet; if it still refuses, allow it under
 System Settings > Privacy & Security > Open Anyway.)
@@ -165,6 +165,9 @@ every 6 hours. Nothing about you or your devices is sent; it is a plain download
 2. Commit, tag and create a GitHub release whose asset is the zipped repository folder.
 3. Update `latest.json` with the new version, the asset's download URL, its SHA-256 and the supported vivo versions,
    then push. Installed helpers will offer it within about 12 hours, or straight away after a vivo update.
+   Keep the Mac download URL on the legacy `vivo-office-kit-english-mac` repository path for now: helpers older
+   than 1.10.1 only accept that host, while current helpers accept both. This gives old installs a way to download
+   the release that contains the fixed helper.
 
 ## Undo
 

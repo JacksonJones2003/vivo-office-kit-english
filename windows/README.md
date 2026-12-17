@@ -135,7 +135,7 @@ Run the installer again and click **Restore Chinese**. This also turns off autom
   2. Zip the `windows` folder and attach it to a GitHub release tagged `windows-vX.Y.Z`. Untick **Set as the latest release**, because installed Mac apps link to the latest release.
   3. Put the asset's URL and SHA-256 into `windows/latest.json`, then push.
 - **Experimental, off by default:** `patcher.ps1 install -Bridge` removes vivo's PC-side check that stops Infinite collaboration from running alongside desktop mode. `-NoBridge` turns it off again. It doesn't make typing work in desktop mode, because the phone sends Infinite collaboration keystrokes to its own screen.
-- **Mac and Windows never take each other's updates.** Mac helpers read the root `latest.json` and only accept downloads from `…/vivo-office-kit-english-mac/releases/download/`. Windows helpers read `windows/latest.json` and only accept `…/releases/download/windows-v…`.
+- **Mac and Windows never take each other's updates.** Mac helpers read the root `latest.json` and accept downloads from either `…/vivo-office-kit-english-mac/releases/download/` or the current `…/vivo-office-kit-english/releases/download/` host. Windows helpers read `windows/latest.json` and only accept `…/releases/download/windows-v…`.
 
 ## Credits
 

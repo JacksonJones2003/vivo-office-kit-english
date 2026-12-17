@@ -25,11 +25,11 @@ if(x)phone.ip=x[1];if(y)phone.name=y[1]}if(typeof m==="string"&&m.indexOf("switc
 setInterval(hookLog,500);
 el.app.on("before-quit",function(){clearTimeout(timer);timer=null;off()});
 
-var STATUS_URL="https://raw.githubusercontent.com/JacksonJones2003/vivo-office-kit-english-mac/main/latest.json";
-var RELEASES_URL="https://github.com/JacksonJones2003/vivo-office-kit-english-mac/releases/latest";
+var STATUS_URL="https://raw.githubusercontent.com/JacksonJones2003/vivo-office-kit-english/main/latest.json";
+var RELEASES_URL="https://github.com/JacksonJones2003/vivo-office-kit-english/releases/latest";
 var WATCHER=path.join(os.homedir(),"Library/LaunchAgents/io.github.jacksonjones2003.vivo-english-watcher.plist");
 var WDIR=path.join(os.homedir(),"Library/Application Support/vivo-office-kit-english-watcher");
-var REPO_URL="https://github.com/JacksonJones2003/vivo-office-kit-english-mac";
+var REPO_URL="https://github.com/JacksonJones2003/vivo-office-kit-english";
 /* iCloud Photos: a local pyicloud service (installed by the installer) talks to Apple; the photo panel is
    rendered inside the app's own window as an overlay, not in a separate window. Downloads go to
    ~/Pictures/iCloud Photos. */

@@ -186,8 +186,9 @@ VER=""; [ -f "$APP/Contents/Info.plist" ] && VER="$(/usr/libexec/PlistBuddy -c '
 
 # ---------------------------------------------------------------- new translations from GitHub
 # Looks for a newer release of this patch and, only if you click Install, downloads and switches to it.
-REPO_URL="https://github.com/JacksonJones2003/vivo-office-kit-english-mac"
-MANIFEST_URL="${VOK_MANIFEST_URL:-https://raw.githubusercontent.com/JacksonJones2003/vivo-office-kit-english-mac/main/latest.json}"
+REPO_URL="https://github.com/JacksonJones2003/vivo-office-kit-english"
+REPO_URL_LEGACY="https://github.com/JacksonJones2003/vivo-office-kit-english-mac"
+MANIFEST_URL="${VOK_MANIFEST_URL:-https://raw.githubusercontent.com/JacksonJones2003/vivo-office-kit-english/main/latest.json}"
 STAMP="$W/last-update-check"; DECLINED="$W/declined-version"
 REQ="$W/launch-request"   # written by the patched app when it starts
 maybe_update() {
@@ -205,7 +206,8 @@ maybe_update() {
   local cv; cv="$(/usr/bin/perl "$KIT/patcher.pl" version 2>/dev/null)"
   local newer; newer="$(/usr/bin/perl -e 'my @a=split /\./,$ARGV[0]; my @b=split /\./,$ARGV[1]; for (0..2) { my $d=($a[$_]//0)<=>($b[$_]//0); if ($d) { print $d>0 ? 1 : 0; exit } } print 0' "$nv" "$cv")"
   [ "$newer" = 1 ] || { log "update check: patch $cv is current"; return; }
-  case "$url" in "$REPO_URL"/releases/download/*) ;; *) log "update check: refusing unexpected download address"; return ;; esac
+  # The repository was renamed once; older helpers only know the legacy name.
+  case "$url" in "$REPO_URL"/releases/download/*|"$REPO_URL_LEGACY"/releases/download/*) ;; *) log "update check: refusing unexpected download address"; return ;; esac
   [ ${#sha} -eq 64 ] || { log "update check: manifest has no checksum"; return; }
   # Do not nag: after "Not Now", ask again only after 3 days or when vivo's version changes.
   if [ "$force" != 1 ] && [ -f "$DECLINED" ] && [ "$(sed -n 1p "$DECLINED")" = "$nv" ] && [ $((now - $(sed -n 2p "$DECLINED"))) -lt 259200 ]; then return; fi
