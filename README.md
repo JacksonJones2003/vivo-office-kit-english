@@ -14,7 +14,7 @@ and the phone mirroring and PC mode windows.
 >   back into Chinese until you run the installer again.
 > - It is unofficial and not affiliated with or endorsed by vivo. Use it at your own risk.
 
-> **New in 1.10.15:** the Mac iCloud Photos panel now has a Google Photos-style interface: a dark top bar with search, a square edge-to-edge photo grid, hover selection, and a dark full-screen viewer. It opens beside the OfficeKit sidebar (like Google Photos) instead of covering it, and follows the app's light/dark mode. The iCloud sidebar entry remains stable and clickable, and the old floating iCloud button stays removed. This builds on the Google Photos dark-mode, compact-sidebar, sidebar-following and in-window Retina view from 1.10.7-1.10.11, the updater host compatibility fix from 1.10.1, and all features from 1.10.0: the full English translation for vivo Office Kit 7.2.1, calendar fixes, the Remote PC helper, and phone alarms.
+> **New in 1.10.16:** iCloud Photos now shows a **Loading iCloud Photos** screen while its local service and library are starting, instead of briefly showing the sign-in form. The login card only appears after the service reports that you are actually signed out. This builds on v1.10.15's Google Photos-style iCloud panel (dark top bar, search, square grid, dark viewer), the sidebar/home card entry, the removed floating iCloud button, the sidebar-button fix, the Google Photos dark-mode and compact-sidebar work, the updater host compatibility fix from 1.10.1, and all features from 1.10.0: the full English translation for vivo Office Kit 7.2.1, calendar fixes, the Remote PC helper, and phone alarms.
 
 > **Windows:** the Windows patch also includes the 7.2.1 translation and English Remote PC helper (test build, statically checked). See the [Windows README](windows/README.md) and the [Windows releases](https://github.com/JacksonJones2003/vivo-office-kit-english/releases?q=windows&expanded=true).
 
@@ -117,6 +117,7 @@ The patch adds an **iCloud Photos** item to the **main left sidebar** (under Goo
 - Select photos with their checkmarks and click **Download selected**. Files go to `~/Pictures/iCloud Photos`. Live photos download the still image; videos download the video.
 - **Getting them onto your phone:** use **File Manager** to copy downloaded photos to the phone's `Pictures`/`DCIM` folder (the old Albums UI is replaced by Google Photos in this release).
 - The panel has a Google Photos-style dark top bar with search, a square edge-to-edge photo grid, hover selection, and a dark full-screen viewer. It follows the app's light/dark theme.
+- On a fresh launch it shows a loading screen ("Loading iCloud Photos") until the local iCloud service and library are ready; the sign-in form only appears if you are actually signed out.
 - The iCloud Photos sidebar entry and home card also follow the app's dark/light theme; the sidebar label hides in compact mode like the native items.
 - The viewer uses the largest available JPEG; full-size HEIC originals are converted with macOS `sips`.
 - This uses iCloud's private web API through pyicloud, not an Apple-supported API. It can break when Apple changes iCloud; the panel shows the error instead of failing silently.

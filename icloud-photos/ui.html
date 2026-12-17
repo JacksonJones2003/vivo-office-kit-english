@@ -53,6 +53,12 @@ main{flex:1;min-height:0;overflow:auto}
 .card{max-width:440px;margin:9vh auto 0;background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:28px 30px 26px}
 .auth-logo{width:56px;height:56px;border-radius:16px;background:linear-gradient(140deg,#57b8ff,#0a66ff);display:flex;align-items:center;justify-content:center;color:#fff;margin-bottom:16px;box-shadow:0 5px 16px rgba(10,102,255,.24)}
 .auth-logo svg{width:32px;height:32px}
+.loading-view{min-height:calc(100vh - 64px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px}
+.loading-view .auth-logo{width:64px;height:64px;border-radius:18px;margin-bottom:18px}
+.loading-view .auth-logo svg{width:38px;height:38px}
+.loading-title{font-size:20px;font-weight:500;margin-bottom:6px}
+.loading-sub{font-size:13px;color:var(--muted)}
+.loading-spin{width:24px;height:24px;border-width:2px;margin-top:18px}
 .card h2{margin:0 0 5px;font-size:22px;font-weight:500;letter-spacing:-.25px}
 .card p.sub{margin:0 0 20px;color:var(--muted);font-size:13px;line-height:1.55}
 .field{margin:13px 0}
@@ -136,7 +142,13 @@ main{flex:1;min-height:0;overflow:auto}
     </div>
   </header>
   <main>
-    <section id="login" class="card">
+    <section id="loading" class="loading-view">
+      <div class="auth-logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a3.5 3.5 0 0 0 .5-7 5.5 5.5 0 0 0-10.6-1.4A4 4 0 0 0 7 18Z"/><path d="m9 14 2 2 4-4"/></svg></div>
+      <div class="loading-title">Loading iCloud Photos</div>
+      <div class="loading-sub">Connecting to your library…</div>
+      <span class="spinner loading-spin" aria-hidden="true"></span>
+    </section>
+    <section id="login" class="card hidden">
       <div class="auth-logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a3.5 3.5 0 0 0 .5-7 5.5 5.5 0 0 0-10.6-1.4A4 4 0 0 0 7 18Z"/><path d="m9 14 2 2 4-4"/></svg></div>
       <h2>Sign in to iCloud Photos</h2>
       <p class="sub">Your Apple ID and password go only to Apple. Use the six-digit code from your trusted devices when asked.</p>
@@ -216,6 +228,7 @@ let loading = false;
 let pollTimer = null;
 let viewerIndex = -1;
 let query = "";
+let statusTries = 0;
 
 function qs(path) {
   return path + (path.includes("?") ? "&" : "?") + "token=" + encodeURIComponent(TOKEN);
@@ -229,7 +242,7 @@ async function api(path, opts = {}) {
 }
 function show(name) {
   view = name;
-  for (const id of ["login", "twofa", "twosa", "photos"]) $(id).classList.toggle("hidden", id !== name);
+  for (const id of ["loading", "login", "twofa", "twosa", "photos"]) $(id).classList.toggle("hidden", id !== name);
   const photosView = name === "photos";
   const sw = document.querySelector(".search");
   if (sw) sw.classList.toggle("hidden", !photosView);
@@ -237,7 +250,7 @@ function show(name) {
     const b = $(id);
     if (b) b.classList.toggle("hidden", !photosView);
   }
-  $("btnLogout").classList.toggle("hidden", name === "login");
+  $("btnLogout").classList.toggle("hidden", name !== "photos");
 }
 function toast(msg) {
   const t = $("toast");
@@ -267,14 +280,20 @@ function setBusy(on) {
   $("loginSpin").classList.toggle("hidden", !on);
 }
 async function loadStatus() {
-  const s = await api("/api/status");
-  if (!s || !s.ok) { err("loginError", (s && s.message) || "The iCloud service is not responding."); return; }
+  let s = null;
+  try { s = await api("/api/status"); } catch (e) {}
+  if (!s || !s.ok) {
+    if (statusTries < 24) { statusTries++; show("loading"); setTimeout(loadStatus, 500); return; }
+    show("login");
+    err("loginError", (s && s.message) || "The iCloud service is not responding.");
+    return;
+  }
+  statusTries = 0;
   $("acct").textContent = s.account ? "· " + s.account : "";
   if (s.import_error) { err("loginError", s.import_error); }
-  if (s.state === "starting") { show("login"); setTimeout(loadStatus, 800); return; }
+  if (s.state === "starting") { show("loading"); setTimeout(loadStatus, 700); return; }
   if (s.state === "ready") {
     show("photos");
-    $("btnLogout").classList.remove("hidden");
     if (!photos.length) loadPhotos(true);
   } else if (s.state === "needs_2fa") {
     show("twofa");
