@@ -1,11 +1,11 @@
 {
-  "version": "1.10.7",
-  "zip_url": "https://github.com/JacksonJones2003/vivo-office-kit-english-mac/releases/download/v1.10.7/vivo-office-kit-english-mac-v1.10.7.zip",
-  "zip_sha256": "19b112097e2fbc99f0532fb2135e13f7790889bb6912023e5ab375337292b22a",
+  "version": "1.10.8",
+  "zip_url": "https://github.com/JacksonJones2003/vivo-office-kit-english-mac/releases/download/v1.10.8/vivo-office-kit-english-mac-v1.10.8.zip",
+  "zip_sha256": "f5d706973e91d99f5f1964b4c94c86fe5748a043020d81da265306599a6fc0dd",
   "full_versions": [
     "7.0.5",
     "7.0.6",
     "7.2.1"
   ],
-  "notes": "macOS v1.10.7 opens Google Photos inside the OfficeKit window. Real Chrome runs headless with the dedicated persistent profile; its page is streamed into the app at Retina resolution, with mouse, wheel and keyboard input forwarded. No separate Chrome window opens. Includes the updater host fix from 1.10.1 and the Google Photos/Albums replacement, full English for vivo Office Kit 7.2.1 (and 7.0.5/7.0.6), calendar fixes, iCloud Photos in File Manager, Remote PC helper, and phone alarms."
+  "notes": "macOS v1.10.8 makes the in-app Google Photos view follow OfficeKit's dark/light appearance: the loading skeleton, the Google Photos top bar, and the embedded Google Photos page switch with the app. Includes v1.10.7's in-window real-Chrome view at Retina resolution with input forwarding, the updater host fix, and all 7.2.1 translation, calendar, iCloud Photos, Remote PC and phone-alarm features."
 }
