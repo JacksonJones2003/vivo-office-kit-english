@@ -14,7 +14,7 @@ and the phone mirroring and PC mode windows.
 >   back into Chinese until you run the installer again.
 > - It is unofficial and not affiliated with or endorsed by vivo. Use it at your own risk.
 
-> **New in 1.10.8:** Google Photos now follows **OfficeKit's dark mode** as well as its light mode: the loading skeleton, the in-view Google Photos top bar, and the embedded Google Photos page itself switch with the app. This builds on v1.10.7, which opens Google Photos **inside the OfficeKit window** using headless Chrome at Retina resolution with mouse, wheel and keyboard forwarding, and no separate Chrome window. It also keeps the updater host compatibility fix from 1.10.1 and all features from 1.10.0: the full English translation for vivo Office Kit 7.2.1, calendar fixes, iCloud Photos, the Remote PC helper, and phone alarms.
+> **New in 1.10.9:** the in-window Google Photos view and its loading screen now follow the sidebar when it is expanded or collapsed, so no strip of OfficeKit is left visible beside the view. This builds on v1.10.8, which made the loading skeleton, Google Photos top bar and embedded Google Photos page follow OfficeKit's light/dark mode, and v1.10.7, which opened Google Photos **inside** OfficeKit with headless Chrome at Retina resolution, input forwarding and no separate Chrome window. It also keeps the updater host compatibility fix from 1.10.1 and all features from 1.10.0: the full English translation for vivo Office Kit 7.2.1, calendar fixes, iCloud Photos, the Remote PC helper, and phone alarms.
 
 > **Windows:** the Windows patch also includes the 7.2.1 translation and English Remote PC helper (test build, statically checked). See the [Windows README](windows/README.md) and the [Windows releases](https://github.com/JacksonJones2003/vivo-office-kit-english/releases?q=windows&expanded=true).
 
@@ -131,6 +131,7 @@ This release replaces vivo's built-in **Albums** interface on Mac with **Google 
 - Chrome uses a normal desktop Chrome user agent while headless, so Google's sign-in page is not rejected as an embedded browser; sign-in is done in the same in-app view. The patch never sees or receives your Google password.
 - Chrome keeps its own profile, so sign-in survives restarts. Some browser-native pieces (for example native file pickers, OS passkey/security dialogs, or links that Chrome opens in a new window) may still behave outside the in-app view. Google controls sign-in availability and may change its site.
 - The loading screen, the in-view top bar, and Google Photos itself follow OfficeKit's light/dark appearance. The embedded Chrome page receives the same `prefers-color-scheme` setting as the app.
+- The view and loading screen stay aligned when the sidebar is expanded or collapsed.
 - Only the visible Albums UI is replaced. vivo's dormant phone-album/backup code is left in place.
 - This is not an official Google Photos API integration; Google controls sign-in availability and may change its site. Google Photos and the Google Photos logo are trademarks of Google LLC. This project is unofficial and is not affiliated with or endorsed by Google.
 

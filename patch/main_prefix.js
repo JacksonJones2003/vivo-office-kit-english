@@ -471,7 +471,7 @@ var GPAGE=function(){
     try{if(!document.getElementById(STYLE_ID)){var st=document.createElement("style");st.id=STYLE_ID;st.textContent=CSS;(document.head||document.documentElement).appendChild(st)}}catch(e){}
     var isAlbum=function(){return /^#\/album(?:\/|$|\?)/.test(location.hash||"")};
     var LOADING_ID="vok-gphotos-loading",TOAST_ID="vok-gphotos-toast",toastTimer=null;
-    var getInset=function(){try{var s=document.querySelector(".left-sidebar");if(s){var r=s.getBoundingClientRect();if(r.width>0&&r.right>0)return Math.ceil(r.right)}}catch(e){}return 149};
+    var getInset=function(){try{var s=document.querySelector(".left-sidebar");if(s){var r=s.getBoundingClientRect();if(r.width>0&&r.right>0)return Math.ceil(r.right);if(r.width===0&&r.height===0)return 0}}catch(e){}return 149};
     var gpIsDark=function(){
       try{
         if(window.__isDarkMode===true)return true;
@@ -581,6 +581,11 @@ var GPAGE=function(){
         remoteRpc("Input.dispatchKeyEvent",{type:"rawKeyDown",key:k,code:code,windowsVirtualKeyCode:ev.keyCode||0,nativeVirtualKeyCode:ev.keyCode||0,modifiers:mods});
         remoteRpc("Input.dispatchKeyEvent",{type:"keyUp",key:k,code:code,windowsVirtualKeyCode:ev.keyCode||0,nativeVirtualKeyCode:ev.keyCode||0,modifiers:mods});
       }
+    };
+    var gpSyncInset=function(){
+      var left=getInset()+"px";
+      var l=document.getElementById(LOADING_ID);if(l&&l.style.left!==left)l.style.left=left;
+      if(remote&&remote.el&&remote.el.style.left!==left){remote.el.style.left=left;remoteSetMetrics(true)}
     };
     var gpSendTheme=function(){
       if(remoteReady())remoteRpc("Emulation.setEmulatedMedia",{features:[{name:"prefers-color-scheme",value:gpDark?"dark":"light"}]});
@@ -725,7 +730,7 @@ var GPAGE=function(){
     try{document.addEventListener("click",function(ev){try{var t=ev.target;if(t&&t.closest&&t.closest(".left-sidebar .menu-item")&&!t.closest(".vok-gp-nav")){hideLoading();hideRemote();console.log("__VOK_GOOGLE_PHOTOS_CLOSE__")}}catch(e){}},true)}catch(e){}
     try{new MutationObserver(function(){if(window.__vokGPT){return}window.__vokGPT=setTimeout(function(){window.__vokGPT=null;render()},70)}).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
     setInterval(render,1500);
-    try{setInterval(gpSyncTheme,800);if(window.matchMedia){window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",function(){setTimeout(gpSyncTheme,50)})}}catch(e){}
+    try{setInterval(gpSyncTheme,800);setInterval(gpSyncInset,150);if(window.matchMedia){window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",function(){setTimeout(gpSyncTheme,50)})}}catch(e){}
     render();
   }catch(e){}
 };
