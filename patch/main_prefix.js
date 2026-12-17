@@ -5,7 +5,7 @@
    It also adds a line under vivo's "update available" window saying whether an English translation exists
    for the new version (from latest.json in the patch's GitHub repository), adds a "Check for updates" button to
    the main window, and asks the background helper to check for a newer translation each time the app starts. */
-var cp=require("child_process"),fs=require("fs"),path=require("path"),os=require("os"),https=require("https"),el=require("electron");
+var cp=require("child_process"),fs=require("fs"),path=require("path"),os=require("os"),https=require("https"),http=require("http"),net=require("net"),el=require("electron");
 var upd=function(fn){try{var p=path.join(el.app.getPath("userData"),"config.json"),d=JSON.parse(fs.readFileSync(p,"utf8")),before=JSON.stringify(d);fn(d);if(JSON.stringify(d)!==before){var tmp=p+".tmp-en";fs.writeFileSync(tmp,JSON.stringify(d,null,"\t"),{mode:fs.statSync(p).mode&511});fs.renameSync(tmp,p)}}catch(e){}};
 var off=function(){upd(function(d){if(d.isExport===true)d.isExport=false})};
 var timer=null,spawn=cp.spawn;
@@ -441,6 +441,16 @@ var GPAGE=function(){
       ".vok-gp-load-bar{width:160px;height:4px;border-radius:4px;background:#e5edf9;overflow:hidden;margin-top:16px}",
       ".vok-gp-load-bar i{display:block;height:100%;width:42%;border-radius:4px;background:linear-gradient(90deg,#4285f4,#34a853,#fbbc05,#ea4335);animation:vok-gp-slide 1.35s ease-in-out infinite alternate}",
       "#vok-gphotos-toast{position:fixed;right:28px;bottom:26px;z-index:100005;padding:11px 18px;border-radius:24px;background:#202124;color:#fff;font:500 13px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;box-shadow:0 6px 20px rgba(32,33,36,.28);animation:vok-gp-toast-in .2s ease;max-width:420px}"
+,
+      "#vok-gphotos-remote{position:fixed;top:0;right:0;bottom:0;z-index:2147483002;display:flex;flex-direction:column;overflow:hidden;background:#0f0f0f;color:#e8eaed;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif}",
+      "#vok-gphotos-remote .vok-gp-remote-bar{height:42px;flex:none;display:flex;align-items:center;gap:9px;padding:0 14px 0 18px;box-sizing:border-box;background:#ffffff;border-bottom:1px solid #e4e8ee;color:#5f6368}",
+      "#vok-gphotos-remote .vok-gp-remote-bar .vok-gp-mark{width:22px;height:22px;flex:none}",
+      "#vok-gphotos-remote .vok-gp-remote-title{font-size:14px;font-weight:500;letter-spacing:-.1px;white-space:nowrap}",
+      "#vok-gphotos-remote .vok-gp-remote-back{margin-left:auto;border:1px solid #d7dee8;background:#f8fafd;color:#1a73e8;border-radius:18px;padding:6px 13px;font-size:12px;font-weight:500;cursor:pointer}",
+      "#vok-gphotos-remote .vok-gp-remote-back:hover{background:#eef4fe}",
+      "#vok-gphotos-remote .vok-gp-remote-stage{flex:1;min-height:0;position:relative;background:#111;outline:none}",
+      "#vok-gphotos-remote .vok-gp-remote-frame{display:block;width:100%;height:100%;object-fit:fill;background:#0f0f0f;-webkit-user-select:none;user-select:none}",
+      "#vok-gphotos-remote .vok-gp-remote-msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(15,15,15,.92);color:#e8eaed;font-size:13px;text-align:center;padding:24px}"
     ].join("\n");
     try{if(!document.getElementById(STYLE_ID)){var st=document.createElement("style");st.id=STYLE_ID;st.textContent=CSS;(document.head||document.documentElement).appendChild(st)}}catch(e){}
     var isAlbum=function(){return /^#\/album(?:\/|$|\?)/.test(location.hash||"")};
@@ -462,12 +472,155 @@ var GPAGE=function(){
         document.body.appendChild(el);
       }catch(e){}
     };
-    window.__vokGPState=function(state){
-      if(state==="failed"||state==="standalone"){hideLoading();showToast(state==="standalone"?"Google Photos opened in a separate browser window.":"Google Photos opened outside OfficeKit.");return}
+
+    var REMOTE_ID="vok-gphotos-remote";
+    var remote=null;
+    var remoteReady=function(){return !!(remote&&remote.ws&&remote.ws.readyState===1)};
+    var remoteRpc=function(method,params,cb){
+      if(!remoteReady())return;
+      var r=remote,id=++r.nextId;if(cb)r.pending[id]=cb;
+      try{r.ws.send(JSON.stringify({id:id,method:method,params:params||{}}))}catch(e){}
+    };
+    var remoteSendRaw=function(obj){try{if(remoteReady())remote.ws.send(JSON.stringify(obj))}catch(e){}};
+    var remoteSetMetrics=function(force){
+      if(!remote||!remote.img)return;
+      try{if(remote.el&&remote.el.style.left!==getInset()+"px")remote.el.style.left=getInset()+"px"}catch(e){}
+      var r=remote.img.getBoundingClientRect();var w=Math.max(80,Math.floor(r.width)),h=Math.max(80,Math.floor(r.height));
+      var dsf=2;
+      if(!force&&remote.w===w&&remote.h===h&&remote.dsf===dsf)return;
+      remote.w=w;remote.h=h;remote.dsf=dsf;
+      remoteRpc("Emulation.setDeviceMetricsOverride",{width:w,height:h,deviceScaleFactor:dsf,mobile:false});
+    };
+    var remotePoint=function(ev){
+      if(!remote||!remote.img)return null;
+      var r=remote.img.getBoundingClientRect();
+      var mw=(remote.meta&&remote.meta.deviceWidth)||remote.img.naturalWidth||r.width;
+      var mh=(remote.meta&&remote.meta.deviceHeight)||remote.img.naturalHeight||r.height;
+      if(!r.width||!r.height)return null;
+      return {x:Math.round((ev.clientX-r.left)*mw/r.width),y:Math.round((ev.clientY-r.top)*mh/r.height)};
+    };
+    var hideRemote=function(){
+      var r=remote;if(!r)return;
+      remote=null;
+      try{
+        r.closing=true;
+        if(r.ro){try{r.ro.disconnect()}catch(e){}}
+        if(r.metricTimer){clearTimeout(r.metricTimer);r.metricTimer=null}
+        if(r.ws){try{r.ws.close()}catch(e){}}
+        if(r.el&&r.el.parentNode)r.el.parentNode.removeChild(r.el);
+      }catch(e){}
+    };
+    var remoteKey=function(ev){
+      if(!remote)return;
+      var k=ev.key||"";
+      if(k==="Shift"||k==="Control"||k==="Alt"||k==="Meta"||k==="CapsLock")return;
+      var mods=(ev.altKey?1:0)|(ev.ctrlKey?2:0)|(ev.metaKey?4:0)|(ev.shiftKey?8:0);
+      var mod=ev.metaKey||ev.ctrlKey||ev.altKey;
+      var specials={Enter:[13,"Enter"],Backspace:[8,"Backspace"],Tab:[9,"Tab"],Escape:[27,"Escape"],ArrowUp:[38,"ArrowUp"],ArrowDown:[40,"ArrowDown"],ArrowLeft:[37,"ArrowLeft"],ArrowRight:[39,"ArrowRight"],Home:[36,"Home"],End:[35,"End"],PageUp:[33,"PageUp"],PageDown:[34,"PageDown"],Delete:[46,"Delete"],Insert:[45,"Insert"]};
+      if(specials[k]){
+        ev.preventDefault();
+        var sp=specials[k],type=(k==="Enter")?"keyDown":"rawKeyDown";
+        var p={type:type,key:k,code:ev.code||k,windowsVirtualKeyCode:sp[0],nativeVirtualKeyCode:sp[0],modifiers:mods};
+        if(k==="Enter")p.text="\r";
+        remoteRpc("Input.dispatchKeyEvent",p);
+        remoteRpc("Input.dispatchKeyEvent",{type:"keyUp",key:k,code:ev.code||k,windowsVirtualKeyCode:sp[0],nativeVirtualKeyCode:sp[0],modifiers:mods});
+        return;
+      }
+      if(!mod&&k.length===1){
+        ev.preventDefault();
+        remoteRpc("Input.insertText",{text:k});
+        return;
+      }
+      if(mod&&k.length===1){
+        if(ev.metaKey||ev.ctrlKey){
+          var lk=k.toLowerCase();
+          if(lk==="w"||lk==="q"||lk==="n"||lk==="t"||lk==="l"){ev.preventDefault();return}
+        }
+        ev.preventDefault();
+        var code=ev.code||("Key"+k.toUpperCase());
+        remoteRpc("Input.dispatchKeyEvent",{type:"rawKeyDown",key:k,code:code,windowsVirtualKeyCode:ev.keyCode||0,nativeVirtualKeyCode:ev.keyCode||0,modifiers:mods});
+        remoteRpc("Input.dispatchKeyEvent",{type:"keyUp",key:k,code:code,windowsVirtualKeyCode:ev.keyCode||0,nativeVirtualKeyCode:ev.keyCode||0,modifiers:mods});
+      }
+    };
+    var showRemote=function(wsUrl,targetId){
+      hideRemote();hideLoading();hideToast();
+      var el=document.createElement("div");el.id=REMOTE_ID;el.style.left=getInset()+"px";
+      el.innerHTML='<div class="vok-gp-remote-bar">'+PIN+'<span class="vok-gp-remote-title">Google Photos</span><button type="button" class="vok-gp-remote-back">Back to OfficeKit</button></div>'+
+        '<div class="vok-gp-remote-stage" tabindex="0"><img class="vok-gp-remote-frame" alt="Google Photos" draggable="false"><div class="vok-gp-remote-msg">Connecting to Google Photos…</div></div>';
+      document.body.appendChild(el);
+      var stage=el.querySelector(".vok-gp-remote-stage"),img=el.querySelector(".vok-gp-remote-frame"),msg=el.querySelector(".vok-gp-remote-msg"),back=el.querySelector(".vok-gp-remote-back");
+      var r=remote={el:el,img:img,stage:stage,msg:msg,ws:null,nextId:0,pending:{},meta:null,w:0,h:0,dsf:0,closing:false,ro:null,metricTimer:null};
+      var ws;
+      try{ws=new WebSocket(wsUrl)}catch(e){hideRemote();showToast("Could not open the in-app Google Photos view.");return}
+      r.ws=ws;
+      var finish=function(text){try{hideRemote();if(text)showToast(text)}catch(e){}};
+      ws.addEventListener("open",function(){
+        if(remote!==r)return;
+        try{remoteRpc("Page.enable");remoteSetMetrics(true);remoteRpc("Page.startScreencast",{format:"jpeg",quality:92,maxWidth:4096,maxHeight:4096},function(res,err){if(err)finish("Could not start the Google Photos view.")})}catch(e){}
+      });
+      ws.addEventListener("message",function(ev){
+        if(remote!==r)return;
+        var m;try{m=JSON.parse(ev.data)}catch(e){return}
+        if(m.id){
+          var cb=r.pending[m.id];if(cb){delete r.pending[m.id];try{cb(m.result,m.error)}catch(e){}}
+          return;
+        }
+        if(m.method==="Page.frameNavigated"&&m.params&&m.params.frame&&!m.params.frame.parentId){
+          setTimeout(function(){if(remote===r)remoteSetMetrics(true)},80);
+          return;
+        }
+        if(m.method==="Page.screencastFrame"&&m.params){
+          r.meta=m.params.metadata||null;
+          try{img.src="data:image/jpeg;base64,"+m.params.data}catch(e){}
+          if(msg&&msg.style.display!=="none")msg.style.display="none";
+          if(r.meta&&(Math.abs(r.meta.deviceWidth-img.clientWidth)>2||Math.abs(r.meta.deviceHeight-img.clientHeight)>2)&&!r.metricTimer){
+            r.metricTimer=setTimeout(function(){r.metricTimer=null;if(remote===r)remoteSetMetrics(true)},250);
+          }
+          remoteSendRaw({id:++r.nextId,method:"Page.screencastFrameAck",params:{sessionId:m.params.sessionId}});
+        }
+      });
+      ws.addEventListener("close",function(){if(remote===r){hideRemote();showToast("Google Photos connection closed. Click Google Photos to reopen.")}});
+      ws.addEventListener("error",function(){finish("Could not connect to the Google Photos view.")});
+      back.addEventListener("click",function(ev){try{ev.preventDefault();ev.stopPropagation()}catch(e){}hideRemote();try{console.log("__VOK_GOOGLE_PHOTOS_CLOSE__")}catch(e){}});
+      stage.addEventListener("mousedown",function(ev){
+        try{stage.focus({preventScroll:true})}catch(e){}
+        var p=remotePoint(ev);if(!p)return;
+        var button=ev.button===2?"right":(ev.button===1?"middle":"left");
+        var buttons=ev.button===2?2:(ev.button===1?4:(ev.button===0?1:0));
+        ev.preventDefault();
+        remoteRpc("Input.dispatchMouseEvent",{type:"mousePressed",x:p.x,y:p.y,button:button,buttons:buttons,clickCount:1});
+      });
+      stage.addEventListener("mouseup",function(ev){
+        var p=remotePoint(ev);if(!p)return;
+        var button=ev.button===2?"right":(ev.button===1?"middle":"left");
+        ev.preventDefault();
+        remoteRpc("Input.dispatchMouseEvent",{type:"mouseReleased",x:p.x,y:p.y,button:button,buttons:0,clickCount:1});
+      });
+      stage.addEventListener("mousemove",function(ev){
+        if(!remote||!remote.meta||ev.buttons===0)return;
+        var p=remotePoint(ev);if(!p)return;
+        remoteRpc("Input.dispatchMouseEvent",{type:"mouseMoved",x:p.x,y:p.y,button:"none",buttons:ev.buttons,clickCount:0});
+      });
+      stage.addEventListener("wheel",function(ev){
+        var p=remotePoint(ev);if(!p)return;
+        ev.preventDefault();
+        var dx=ev.deltaX||0,dy=ev.deltaY||0;
+        if(ev.deltaMode===1){dx*=16;dy*=16}else if(ev.deltaMode===2){dx*=600;dy*=600}
+        remoteRpc("Input.dispatchMouseEvent",{type:"mouseWheel",x:p.x,y:p.y,deltaX:dx,deltaY:dy,buttons:0});
+      },{passive:false});
+      stage.addEventListener("contextmenu",function(ev){ev.preventDefault()});
+      stage.addEventListener("keydown",remoteKey);
+      if(window.ResizeObserver){try{r.ro=new ResizeObserver(function(){remoteSetMetrics()});r.ro.observe(img)}catch(e){}}else window.addEventListener("resize",remoteSetMetrics);
+    };
+    window.__vokGPState=function(state,extra){
+      if(state==="remote"&&extra&&extra.ws){showRemote(extra.ws,extra.id);return}
+      if(state==="failed"||state==="standalone"){hideRemote();hideLoading();showToast(state==="standalone"?"Google Photos opened in a separate browser window.":"Google Photos opened outside OfficeKit.");return}
+      if(state==="closed"||state==="idle"){hideRemote();hideLoading();hideToast();return}
       hideLoading();
     };
     var open=function(ev){
       if(ev){try{ev.preventDefault();ev.stopPropagation()}catch(e){}}
+      if(remote||document.getElementById(LOADING_ID))return;
       var inset=getInset();
       hideToast();showLoading(inset);
       try{console.log(OPEN+":"+inset)}catch(e){}
@@ -520,7 +673,7 @@ var GPAGE=function(){
     };
     window.__vokGPRender=render;window.__vokGPOpen=open;
     window.addEventListener("hashchange",function(){render();setTimeout(render,40)});
-    try{document.addEventListener("click",function(ev){try{var t=ev.target;if(t&&t.closest&&t.closest(".left-sidebar .menu-item")&&!t.closest(".vok-gp-nav")){hideLoading();console.log("__VOK_GOOGLE_PHOTOS_CLOSE__")}}catch(e){}},true)}catch(e){}
+    try{document.addEventListener("click",function(ev){try{var t=ev.target;if(t&&t.closest&&t.closest(".left-sidebar .menu-item")&&!t.closest(".vok-gp-nav")){hideLoading();hideRemote();console.log("__VOK_GOOGLE_PHOTOS_CLOSE__")}}catch(e){}},true)}catch(e){}
     try{new MutationObserver(function(){if(window.__vokGPT){return}window.__vokGPT=setTimeout(function(){window.__vokGPT=null;render()},70)}).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
     setInterval(render,1500);
     render();
@@ -571,12 +724,10 @@ var audioMsg=function(c){if(c==="toggle")audioToggle();else if(c==="stop")audioS
     if(was){audioStop(true);setAudio({state:"off"});setTimeout(audioToggle,700)}}
   else if(c==="credits"){try{el.shell.openExternal("https://github.com/Genymobile/scrcpy")}catch(e){}}};
 /* Google Photos replaces the visible Albums UI on macOS too. Google rejects sign-in in Electron's
-   embedded browser, so launch real installed Chrome/Edge in standalone --app mode with a dedicated
-   persistent profile. macOS does not allow a foreign app's window to be safely reparented inside
-   OfficeKit (no supported equivalent of the Windows Win32 docking helper), so on Mac it stays as
-   its own browser window. The loading overlay gives immediate feedback and then shows a short
-   notice that Google Photos opened in a separate window. */
-var gphotosProc=null,gphotosRunning=false,gphotosLaunchTimer=null,gphotosOwner=null;
+   embedded browser, so we start real installed Chrome/Edge with a dedicated persistent profile and
+   a private DevTools port in headless mode, then show its page inside the OfficeKit content area.
+   Clicks, wheel and keyboard input are forwarded to that real Chrome page. */
+var gphotosProc=null,gphotosRunning=false,gphotosStarting=false,gphotosPort=0,gphotosTargetWs=null,gphotosTargetId=null,gphotosOwner=null,gphotosWant=false,gphotosQuitting=false;
 var gphotosUrl="https://photos.google.com/login?hl=en";
 var gphotosBrowser=function(){
   var home=os.homedir();
@@ -584,27 +735,102 @@ var gphotosBrowser=function(){
   for(var i=0;i<c.length;i++){try{if(fs.existsSync(c[i]))return c[i]}catch(e){}}
   return "";
 };
-var setGPhotosUI=function(state){try{if(gphotosOwner&&!gphotosOwner.isDestroyed())gphotosOwner.webContents.executeJavaScript("window.__vokGPState&&window.__vokGPState("+JSON.stringify(state)+")",true).catch(function(){})}catch(e){}};
+var gphotosProfile=function(){return path.join(el.app.getPath("userData"),"google-photos-browser")};
+var setGPhotosUI=function(state,extra){try{if(gphotosOwner&&!gphotosOwner.isDestroyed())gphotosOwner.webContents.executeJavaScript("window.__vokGPState&&window.__vokGPState("+JSON.stringify(state)+","+JSON.stringify(extra||null)+")",true).catch(function(){})}catch(e){}};
+var gphotosKillProfile=function(){
+  try{
+    var out=cp.execFileSync("/usr/bin/pgrep",["-f","--","--user-data-dir="+gphotosProfile()],{encoding:"utf8"});
+    out.trim().split(/\s+/).forEach(function(v){if(v){try{process.kill(parseInt(v,10),"SIGTERM")}catch(e){}}});
+  }catch(e){}
+};
+var gphotosPickPort=function(cb){
+  var s=net.createServer();
+  s.on("error",function(){cb(0)});
+  s.listen(0,"127.0.0.1",function(){var p=s.address().port;s.close(function(){cb(p)})});
+};
+var gphotosFindTarget=function(port,cb){
+  var n=0,done=false;
+  var finish=function(v){if(done)return;done=true;cb(v||null)};
+  var poll=function(){
+    if(done)return;
+    if(!gphotosRunning)return finish(null);
+    var req=http.get({host:"127.0.0.1",port:port,path:"/json/list",timeout:1200},function(res){
+      var b="";res.setEncoding("utf8");res.on("data",function(c){if(b.length<262144)b+=c});res.on("end",function(){
+        var a;try{a=JSON.parse(b)}catch(e){}
+        var t=a&&a.find(function(x){return x.type==="page"&&x.webSocketDebuggerUrl&&!/^chrome:|^devtools:/.test(x.url||"")});
+        if(t)return finish(t);
+        if(++n>80)return finish(null);
+        setTimeout(poll,250);
+      });
+    });
+    req.on("timeout",function(){try{req.destroy()}catch(e){}});
+    req.on("error",function(){if(done)return;if(++n>80)return finish(null);setTimeout(poll,250)});
+  };
+  poll();
+};
+var gphotosFail=function(){
+  gphotosStarting=false;
+  setGPhotosUI("failed");
+  try{el.shell.openExternal(gphotosUrl)}catch(e){}
+};
+var gphotosLaunch=function(){
+  if(gphotosStarting)return;
+  var browser=gphotosBrowser();
+  if(!browser){gphotosStarting=false;gphotosFail();return}
+  gphotosStarting=true;
+  if(gphotosProc){try{gphotosProc.kill()}catch(e){}gphotosProc=null}
+  gphotosRunning=false;gphotosPort=0;gphotosTargetWs=null;gphotosTargetId=null;
+  try{gphotosKillProfile()}catch(e){}
+  setTimeout(function(){
+    if(!gphotosWant){gphotosStarting=false;return}
+    gphotosPickPort(function(port){
+      if(!port){gphotosStarting=false;gphotosFail();return}
+      var profile=gphotosProfile();
+      var args=["--headless=new","--force-device-scale-factor=2","--user-agent=Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36","--disable-blink-features=AutomationControlled","--user-data-dir="+profile,"--no-first-run","--no-default-browser-check","--disable-extensions","--disable-component-update","--window-size=1280,900","--remote-debugging-port="+port,"--remote-allow-origins=*","--disable-background-timer-throttling","--disable-backgrounding-occluded-windows","--disable-renderer-backgrounding",gphotosUrl];
+      var gp;
+      try{gp=spawn.call(cp,browser,args,{detached:true,stdio:"ignore"})}catch(e){gphotosStarting=false;gphotosFail();return}
+      gphotosProc=gp;gphotosRunning=true;gphotosPort=port;
+      gp.on("error",function(){if(gphotosProc!==gp)return;gphotosProc=null;gphotosRunning=false;gphotosStarting=false;gphotosPort=0;gphotosTargetWs=null;gphotosTargetId=null;if(!gphotosQuitting)gphotosFail()});
+      gp.on("exit",function(){
+        if(gphotosProc!==gp)return;
+        var wasStarting=gphotosStarting;
+        gphotosProc=null;gphotosRunning=false;gphotosStarting=false;gphotosPort=0;gphotosTargetWs=null;gphotosTargetId=null;
+        if(gphotosQuitting)return;
+        if(wasStarting)gphotosFail();else setGPhotosUI("closed");
+      });
+      gphotosFindTarget(port,function(t){
+        if(gphotosProc!==gp||!gphotosRunning)return;
+        if(!t){
+          try{gphotosProc.kill()}catch(e){}gphotosProc=null;gphotosRunning=false;gphotosStarting=false;gphotosPort=0;gphotosTargetWs=null;gphotosTargetId=null;
+          if(gphotosWant)gphotosFail();else setGPhotosUI("idle");
+          return;
+        }
+        gphotosTargetWs=t.webSocketDebuggerUrl;gphotosTargetId=t.id;gphotosStarting=false;
+        if(!gphotosWant){try{gp.kill()}catch(e){}gphotosProc=null;gphotosRunning=false;gphotosPort=0;gphotosTargetWs=null;gphotosTargetId=null;return}
+        setGPhotosUI("remote",{ws:gphotosTargetWs,id:gphotosTargetId});
+      });
+    });
+  },600);
+};
 var openGooglePhotos=function(sourceWc){
   try{
     gphotosOwner=sourceWc?el.BrowserWindow.fromWebContents(sourceWc):null;
-    if(gphotosRunning){setGPhotosUI("standalone");return}
-    var browser=gphotosBrowser();
-    if(!browser){setGPhotosUI("failed");el.shell.openExternal(gphotosUrl);return}
-    var profile=path.join(el.app.getPath("userData"),"google-photos-browser");
-    var args=["--app="+gphotosUrl,"--user-data-dir="+profile,"--no-first-run","--no-default-browser-check","--disable-extensions","--disable-component-update","--window-size=1280,900"];
-    var gp=spawn.call(cp,browser,args,{detached:true,stdio:"ignore"});
-    gphotosProc=gp;gphotosRunning=true;
-    gp.on("error",function(){if(gphotosProc===gp){gphotosProc=null;gphotosRunning=false}if(gphotosLaunchTimer){clearTimeout(gphotosLaunchTimer);gphotosLaunchTimer=null}setGPhotosUI("failed");try{el.shell.openExternal(gphotosUrl)}catch(e){}});
-    gp.on("exit",function(){if(gphotosProc===gp){gphotosProc=null;var wasStarting=!!gphotosLaunchTimer;gphotosRunning=false;if(wasStarting){clearTimeout(gphotosLaunchTimer);gphotosLaunchTimer=null;setGPhotosUI("failed")}}});
-    gp.unref();
-    if(gphotosLaunchTimer)clearTimeout(gphotosLaunchTimer);
-    gphotosLaunchTimer=setTimeout(function(){gphotosLaunchTimer=null;if(gphotosRunning)setGPhotosUI("standalone")},1200);
-  }catch(e){gphotosProc=null;gphotosRunning=false;if(gphotosLaunchTimer){clearTimeout(gphotosLaunchTimer);gphotosLaunchTimer=null}setGPhotosUI("failed");try{el.shell.openExternal(gphotosUrl)}catch(_){}}
+    gphotosWant=true;
+    if(gphotosRunning&&gphotosPort){
+      gphotosFindTarget(gphotosPort,function(t){
+        if(!gphotosWant||!gphotosRunning)return;
+        if(t){gphotosTargetWs=t.webSocketDebuggerUrl;gphotosTargetId=t.id;setGPhotosUI("remote",{ws:gphotosTargetWs,id:gphotosTargetId});return}
+        gphotosLaunch();
+      });
+      return;
+    }
+    if(gphotosStarting)return;
+    gphotosLaunch();
+  }catch(e){gphotosStarting=false;gphotosFail()}
 };
-el.app.on("before-quit",function(){audioStop(true)});
+el.app.on("before-quit",function(){audioStop(true);gphotosQuitting=true;gphotosWant=false;if(gphotosProc){try{gphotosProc.kill()}catch(e){}}});
 el.app.on("web-contents-created",function(e,wc){wc.on("dom-ready",function(){inject(wc);pushAudio([wc])});wc.on("console-message",function(ev,level,msg){if(!mine(wc))return;
-  if(typeof msg==="string"&&msg.indexOf("__VOK_AUDIO__")===0)audioMsg(msg.slice(13));else if(typeof msg==="string"&&msg.indexOf("__VOK_GOOGLE_PHOTOS__")===0)openGooglePhotos(wc);else if(msg==="__VOK_GOOGLE_PHOTOS_CLOSE__"){if(gphotosLaunchTimer){clearTimeout(gphotosLaunchTimer);gphotosLaunchTimer=null}setGPhotosUI("idle")}else if(msg==="__VOK_CHECK_UPDATES__")manualCheck(wc);else if(msg==="__VOK_OPEN_ICLOUD__"){try{openICloud(wc)}catch(e){}}else if(msg==="__VOK_OPEN_GITHUB__"){try{el.shell.openExternal(REPO_URL)}catch(e){}}})});
+  if(typeof msg==="string"&&msg.indexOf("__VOK_AUDIO__")===0)audioMsg(msg.slice(13));else if(typeof msg==="string"&&msg.indexOf("__VOK_GOOGLE_PHOTOS__")===0)openGooglePhotos(wc);else if(msg==="__VOK_GOOGLE_PHOTOS_CLOSE__"){gphotosWant=false;if(gphotosStarting){if(gphotosProc){try{gphotosProc.kill()}catch(e){}}gphotosProc=null;gphotosRunning=false;gphotosStarting=false;gphotosPort=0;gphotosTargetWs=null;gphotosTargetId=null}setGPhotosUI("idle")}else if(msg==="__VOK_CHECK_UPDATES__")manualCheck(wc);else if(msg==="__VOK_OPEN_ICLOUD__"){try{openICloud(wc)}catch(e){}}else if(msg==="__VOK_OPEN_GITHUB__"){try{el.shell.openExternal(REPO_URL)}catch(e){}}})});
 /* Ask the background helper (if installed) to look for a newer translation now that the app has started. */
 var nudge=function(){wake("launch-request")};
 el.app.whenReady().then(function(){fetchInfo();setInterval(fetchInfo,6*3600*1000);setTimeout(nudge,15000);

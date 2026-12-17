@@ -14,7 +14,7 @@ and the phone mirroring and PC mode windows.
 >   back into Chinese until you run the installer again.
 > - It is unofficial and not affiliated with or endorsed by vivo. Use it at your own risk.
 
-> **New in 1.10.1:** the Mac helper now accepts both the old `vivo-office-kit-english-mac` GitHub address and the current `vivo-office-kit-english` address, so the repository rename can no longer make update checks fail. This release also carries the Google Photos replacement for the Albums feature from 1.10.0: a Google Photos card and sidebar entry open the real Google Photos site in installed Chrome or Edge with a dedicated persistent profile, with an in-app loading screen. It includes the full English translation for vivo Office Kit 7.2.1, the English Remote PC helper, and the calendar fixes from 1.9.19.
+> **New in 1.10.7:** **Google Photos now opens inside the OfficeKit window on Mac.** The patch runs the installed Chrome headless with its dedicated persistent profile, streams the real Google Photos page into the window at Retina resolution, and forwards mouse, wheel and keyboard input. No separate Chrome window opens. This also keeps the updater host compatibility fix from 1.10.1 and all features from 1.10.0. It includes the full English translation for vivo Office Kit 7.2.1, the English Remote PC helper, and the calendar fixes from 1.9.19.
 
 > **Windows:** the Windows patch also includes the 7.2.1 translation and English Remote PC helper (test build, statically checked). See the [Windows README](windows/README.md) and the [Windows releases](https://github.com/JacksonJones2003/vivo-office-kit-english/releases?q=windows&expanded=true).
 
@@ -126,9 +126,10 @@ This release replaces vivo's built-in **Albums** interface on Mac with **Google 
 
 - The native **Albums** sidebar item, home card and `#/album` pages are hidden/redirected to Home. A **Google Photos** sidebar entry and a Google Photos card on Home take their place.
 - Clicking either immediately shows a Google Photos-styled loading screen in OfficeKit (animated pinwheel, shimmering library skeleton, “Opening Google Photos”, progress bar).
-- A real installed **Google Chrome** (or Edge/Chromium/Brave, falling back to your default browser) opens the real [Google Photos sign-in page](https://photos.google.com/login) in standalone `--app` mode with a dedicated persistent profile under Electron's userData folder (`google-photos-browser`), so sign-in survives restarts and your everyday browser profile is not touched.
-- After sign-in Chrome shows your own Google Photos library. The patch never sees or receives your Google password. When the browser window opens, the loading screen is replaced by a short “opened in a separate browser window” notice.
-- **macOS limitation:** Google blocks sign-in inside Electron's embedded browser (“This browser or app may not be secure”), and macOS does not provide the safe cross-process window reparenting used by the Windows patch. On Mac, Google Photos therefore stays in its own real Chrome/Edge window rather than docked inside OfficeKit. Windows v1.13+ has the experimental in-app docking; Mac has the same replacement UI, loading feedback, persistent sign-in and real Google Photos library.
+- A real installed **Google Chrome** (or Edge/Chromium/Brave, falling back to your default browser) runs headless with a dedicated persistent profile under Electron's userData folder (`google-photos-browser`), so sign-in survives restarts and your everyday browser profile is not touched.
+- Its real [Google Photos page](https://photos.google.com/login) is drawn inside OfficeKit's content area at 2x/Retina resolution. Mouse clicks, wheel scrolling and typing are forwarded to the Chrome page. The browser process has no visible window.
+- Chrome uses a normal desktop Chrome user agent while headless, so Google's sign-in page is not rejected as an embedded browser; sign-in is done in the same in-app view. The patch never sees or receives your Google password.
+- Chrome keeps its own profile, so sign-in survives restarts. Some browser-native pieces (for example native file pickers, OS passkey/security dialogs, or links that Chrome opens in a new window) may still behave outside the in-app view. Google controls sign-in availability and may change its site.
 - Only the visible Albums UI is replaced. vivo's dormant phone-album/backup code is left in place.
 - This is not an official Google Photos API integration; Google controls sign-in availability and may change its site. Google Photos and the Google Photos logo are trademarks of Google LLC. This project is unofficial and is not affiliated with or endorsed by Google.
 
@@ -254,7 +255,7 @@ after. In both modes the rebuilt archive is read back and verified before it rep
 | `watcher/setup-watcher.sh` | Turns automatic re-patching on or off. |
 | `watcher/reapply.sh` | What the background helper runs after a vivo update, including the update check. |
 | `latest.json` | The newest release of this patch and the vivo versions it fully supports. Read by the helper (updates) and by the patched app (the line under vivo's update window). |
-| `patch/main_prefix.js` | Startup script injected into the app for the mirroring/sign-in language fixes, iCloud Photos button/menu, the Google Photos replacement UI and launcher, and the update check. |
+| `patch/main_prefix.js` | Startup script injected into the app for the mirroring/sign-in language fixes, iCloud Photos button/menu, the in-window Google Photos view, and the update check. |
 | `icloud-photos/service.py` | Local iCloud service (pyicloud): sign-in, 2FA, photo list, thumbnails, downloads. |
 | `icloud-photos/ui.html` | The iCloud Photos panel shown inside the app. |
 | `icloud-photos/setup.sh` | Installs the service and its Python environment. |
