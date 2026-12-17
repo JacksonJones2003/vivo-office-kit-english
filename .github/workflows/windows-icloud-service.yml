@@ -26,6 +26,8 @@ jobs:
           pyinstaller --noconfirm --clean --onefile --noconsole `
             --name english-patch-icloud-service `
             --collect-submodules pyicloud `
+            --collect-data pyicloud `
+            --collect-all fido2 `
             windows/icloud-photos/service.py
       - name: Smoke test the service
         shell: pwsh
