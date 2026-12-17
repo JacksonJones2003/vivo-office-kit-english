@@ -26,6 +26,13 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
+# A windowless PyInstaller build has no stdout/stderr; some dependencies (and
+# pyicloud's logging paths) call .isatty() on them during import.
+if sys.stdout is None:
+    sys.stdout = open(os.devnull, "w", encoding="utf-8")
+if sys.stderr is None:
+    sys.stderr = open(os.devnull, "w", encoding="utf-8")
+
 BASE_DIR = os.environ.get("VOK_ICLOUD_DIR") or os.path.dirname(os.path.abspath(__file__))
 COOKIE_DIR = os.path.join(BASE_DIR, "cookies")
 THUMB_DIR = os.path.join(BASE_DIR, "thumbnails")
