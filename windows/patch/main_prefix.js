@@ -413,7 +413,7 @@ var GPAGE=function(){
     var renderICloudNav=function(){
       var orig=document.querySelector('.left-sidebar #left_sidebar_list .menu-item[data-id="album"]');
       if(!orig||!orig.parentNode)return;
-      var cur=document.getElementById(ICLOUD_NAV_ID);if(cur&&cur.parentNode)cur.parentNode.removeChild(cur);
+      var cur=document.getElementById(ICLOUD_NAV_ID);if(cur&&cur.parentNode===orig.parentNode)return;if(cur&&cur.parentNode)cur.parentNode.removeChild(cur);
       var item=orig.cloneNode(true);
       item.id=ICLOUD_NAV_ID;item.className="la-tooltip menu-item vok-gp-nav vok-icloud-nav";
       item.removeAttribute("data-id");item.removeAttribute("aria-describedby");item.removeAttribute("style");

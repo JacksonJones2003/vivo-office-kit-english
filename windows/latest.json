@@ -1,11 +1,11 @@
 {
-  "version": "1.14.3",
-  "zip_url": "https://github.com/JacksonJones2003/vivo-office-kit-english/releases/download/windows-v1.14.3/vivo-office-kit-english-windows-v1.14.3.zip",
-  "zip_sha256": "9333c3dd1dcb2cdfde71666232ecdeaf53ed21c8aef00768f233aeaedb6abbb9",
+  "version": "1.14.4",
+  "zip_url": "https://github.com/JacksonJones2003/vivo-office-kit-english/releases/download/windows-v1.14.4/vivo-office-kit-english-windows-v1.14.4.zip",
+  "zip_sha256": "3e04e5cc489c5679ed3b018800d23000fc7ff6590a426e9a976255e4f39d31a1",
   "full_versions": [
     "7.0.5",
     "7.0.6",
     "7.2.1"
   ],
-  "notes": "Test build. Windows v1.14.3 adds an iCloud Photos sidebar item and home card that open iCloud Photos web in a docked real Chrome/Edge window with a dedicated profile. The iCloud card/loading follow dark mode, the compact sidebar label hides, and the dock follows sidebar width. Includes Google Photos dark/compact/sidebar fixes, 7.2.1 translation, updater fixes and Remote PC helper. 7.2.1 has been statically checked; this Windows build has not been run on Windows here. Wi-Fi/Bluetooth phone audio and the watcher are unchanged."
+  "notes": "Test build. Windows v1.14.4 fixes the iCloud Photos sidebar entry so it stays mounted and clicks reliably. Includes the Windows iCloud Photos sidebar/home card and docked iCloud web from 1.14.3, Google Photos dark/compact/sidebar fixes, 7.2.1 translation, updater fixes and Remote PC helper. 7.2.1 has been statically checked; this Windows build has not been run on Windows here. Wi-Fi/Bluetooth phone audio and the watcher are unchanged."
 }

@@ -1,11 +1,11 @@
 {
-  "version": "1.10.13",
-  "zip_url": "https://github.com/JacksonJones2003/vivo-office-kit-english-mac/releases/download/v1.10.13/vivo-office-kit-english-mac-v1.10.13.zip",
-  "zip_sha256": "3d8bede846f99708c7901bb116f2babba37fa7bce71b851a5ab926b821015c4f",
+  "version": "1.10.14",
+  "zip_url": "https://github.com/JacksonJones2003/vivo-office-kit-english-mac/releases/download/v1.10.14/vivo-office-kit-english-mac-v1.10.14.zip",
+  "zip_sha256": "fc2c1d6a73aac0c5b98d9b297f74858ef334b909b8f4771c3120cdbc8775e681",
   "full_versions": [
     "7.0.5",
     "7.0.6",
     "7.2.1"
   ],
-  "notes": "macOS v1.10.13 adds a main-sidebar iCloud Photos item and a Home card, like Google Photos; clicking either opens the existing in-app iCloud Photos panel. The old bottom-right iCloud button is removed. The entry follows dark mode and hides its label in compact mode. Includes the Google Photos dark/compact/sidebar fixes, updater fix, and all 7.2.1 translation, calendar, Remote PC and phone-alarm features."
+  "notes": "macOS v1.10.14 fixes the iCloud Photos sidebar entry so it stays mounted and clicks reliably. Includes the iCloud Photos sidebar/home card entry and removal of the old floating iCloud button from 1.10.13, plus the Google Photos dark/compact/sidebar fixes and all 7.2.1 translation, calendar, Remote PC and phone-alarm features."
 }
