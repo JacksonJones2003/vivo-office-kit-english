@@ -26,9 +26,11 @@ $r = Invoke-Script $PATCHER (@('status') + $appArg)
 if ($r.rc -ne 0) { Say $r.out; exit $r.rc }
 $lines = $r.out -split "`r?`n"
 $STATE = $lines[0]; $APP = $lines[1]; $MODE = $lines[2]; $DETAIL = $lines[3]
+$MISSING = ''
+if ($lines.Count -gt 4 -and $lines[4] -match '^missing=(.*)$') { $MISSING = $Matches[1] }
 $VER = Get-VivoVersion $APP
 $NOTE = ''
-if ($MODE -eq 'basic') { $NOTE = "`n`nNote: this is version $VER, not the 7.0.5 build the patch was made for. It will be installed in basic mode, which switches the app to vivo's own built-in English. It has not been tested on this version and some screens may stay in Chinese." }
+if ($MODE -eq 'basic') { $NOTE = "`n`nNote: this installed build of vivo Office Kit $VER does not fully match the patch's translation data, so it will be installed in basic mode. That switches the app to vivo's own built-in English, but some screens may stay in Chinese."; if ($MISSING) { $NOTE += "`n`nFiles without a full translation: $MISSING" } }
 if ($DETAIL -match 'changed by another tool') { $NOTE += "`n`nAnother tool has already changed this copy of vivo Office Kit. Its version is kept as app.asar.pre-english-patch, and vivo's own untouched copy is used instead." }
 
 if ($AUTO) { $ACTION = $AUTO }

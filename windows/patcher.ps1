@@ -1,4 +1,4 @@
-﻿# vivo Office Kit (pcsuite) for Windows, China edition -> English.
+# vivo Office Kit (pcsuite) for Windows, China edition -> English.
 # Rewrites resources\app.asar of the installed app. Uses only what ships with Windows PowerShell 5.1.
 #
 #   powershell -File patcher.ps1 status  [-App "C:\Program Files (x86)\pcsuite"]
@@ -19,7 +19,7 @@ Set-StrictMode -Off
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Web.Extensions
 
-$PATCH_VERSION = '1.15.0'
+$PATCH_VERSION = '1.15.2'
 $BLOCK  = 4 * 1024 * 1024
 $MARK   = ";(function(){try{"   # start of patch\main_prefix.js (the next line is the comment)
 $DIST   = 'dist/electron'
@@ -193,15 +193,44 @@ function Load-Edits {
     }
     $script:EditsCache = $by; return $by
 }
+# Version-specific target-file lists. They let the patcher count "files that should have
+# been translated" without treating files dropped by a newer vivo release as missing.
+$script:TargetsCache = $null
+function Load-Targets {
+    if ($script:TargetsCache) { return $script:TargetsCache }
+    $by = @{}
+    $path = Join-Path $Patch 'targets.tsv'
+    if (Test-Path -LiteralPath $path) {
+        foreach ($line in [IO.File]::ReadLines($path)) {
+            if (-not $line -or $line.StartsWith('#')) { continue }
+            $f = $line.Split("`t")
+            if ($f.Length -ge 2) {
+                if (-not $by.ContainsKey($f[0])) { $by[$f[0]] = @{} }
+                $by[$f[0]][$f[1]] = 1
+            }
+        }
+    }
+    $script:TargetsCache = $by; return $by
+}
 
 # ---------------------------------------------------------------- per-file patching
 # The startup script baked into an edit list may be older than patch\main_prefix.js: always install the current one.
 function Prefix-Text { $p = Slurp (Join-Path $Patch 'main_prefix.js'); return ($p.Replace("`r`n", "`n")).TrimEnd("`r", "`n") }
 function Refresh-Prefix([string]$c) {
     if (-not $c.StartsWith($MARK, [StringComparison]::Ordinal)) { return $c }
+    # Older edit lists put the patch IIFE directly before module.exports (no newline);
+    # newer ones put a newline first. The 7.2.1 Windows list is one of the former, and
+    # the previous 50 KB cap also prevented replacing newer, larger prefixes. Find the
+    # real webpack entry point either way so every install gets the current prefix.
     $end = $c.IndexOf("`nmodule.exports=", [StringComparison]::Ordinal)
-    if ($end -lt 0 -or $end -gt 50000) { return $c }
-    return (Prefix-Text) + $c.Substring($end)
+    $hasNewline = $true
+    if ($end -lt 0) {
+        $end = $c.IndexOf("module.exports=function(", [StringComparison]::Ordinal)
+        $hasNewline = $false
+    }
+    if ($end -lt 0 -or $end -gt 1000000) { return $c }
+    if ($hasNewline) { return (Prefix-Text) + $c.Substring($end) }
+    return (Prefix-Text) + "`n" + $c.Substring($end)
 }
 function Apply-Exact([string]$o, $e) {
     $sb = New-Object Text.StringBuilder ($o.Length + 65536); $pos = 0
@@ -308,7 +337,13 @@ function Plan($hdr) {
     $targets = @{}; foreach ($k in $edits.Keys) { $targets[$k] = 1 }
     foreach ($x in ($RENDER + 'main.js', 'locales-en_US.js')) { $targets["$DIST/$x"] = 1 }
     if ($script:BridgeOn) { foreach ($x in $BRIDGE_FILES) { $targets["$DIST/$x"] = 1 } }
-    $out = New-Object Collections.ArrayList; $full = 0; $basic = 0; $rules = 0; $coreR = $false; $coreM = $false; $bridged = 0
+    $handled = @{}
+    $expected = $null; $why = Pkg-Version $hdr; $tgByVer = Load-Targets
+    if ($why -and $tgByVer.ContainsKey($why)) { $expected = $tgByVer[$why] }
+    $hasTargetList = ($tgByVer.Count -gt 0)
+    $unlisted = ($hasTargetList -and -not $expected)
+    $out = New-Object Collections.ArrayList; $full = 0; $basic = 0; $missed = 0; $rules = 0; $coreR = $false; $coreM = $false; $bridged = 0
+    $ruleMap = @{}; $missedNames = New-Object Collections.ArrayList
     foreach ($rel in ($targets.Keys | Sort-Object)) {
         $node = Node-Of $hdr $rel; if (-not $node) { continue }
         $o = Read-File $hdr $node; if ($null -eq $o) { continue }
@@ -322,22 +357,55 @@ function Plan($hdr) {
                 if ($name -eq 'main.js') { $n = Refresh-Prefix $n }
             }
         }
-        if ($null -ne $n) { $full++; if ($name -eq 'renderer.js') { $coreR = $true }; if ($name -eq 'main.js') { $coreM = $true } }
+        $kind = $null
+        if ($null -ne $n) { $full++; $kind = 'full'; if ($name -eq 'renderer.js') { $coreR = $true }; if ($name -eq 'main.js') { $coreM = $true } }
         else {
             $r = Apply-Basic $name $o
             if ($r[1]) {
-                $n = $r[0]; $basic++; $rules += $r[1]
+                $n = $r[0]; $basic++; $kind = 'basic'; $ruleMap[$rel] = $r[1]; $rules += $r[1]
                 if ($name -eq 'renderer.js' -and $r[2]) { $coreR = $true }; if ($name -eq 'main.js' -and $r[2]) { $coreM = $true }
             }
         }
         if ($script:BridgeOn) { $b = Apply-Bridge $name $(if ($null -ne $n) { $n } else { $o }); if ($b[1]) { $n = $b[0]; $bridged += $b[1] } }
         if ($null -eq $n) { continue }
+        $handled[$rel] = $kind
         [void]$out.Add(@($rel, $node, $n))
     }
-    $mode = if (-not $coreR) { 'none' } elseif ($basic) { 'basic' } else { 'full' }
-    $detail = switch ($mode) { 'none' { 'the language lock was not found in this version' } 'full' { "$full files fully patched" } default { "$full files fully patched, $basic by pattern ($rules changes)" } }
+    if ($expected) {
+        # Count only the files that this vivo version is supposed to translate. Newer releases
+        # can drop old files; those must not make a valid build look partially translated.
+        $full = 0; $basic = 0; $missed = 0; $rules = 0
+        foreach ($rel in ($expected.Keys | Sort-Object)) {
+            if (-not (Node-Of $hdr $rel)) { continue }
+            $k = $handled[$rel]
+            if ($k -eq 'full') { $full++ }
+            elseif ($k -eq 'basic') { $basic++; if ($ruleMap.ContainsKey($rel)) { $rules += $ruleMap[$rel] } }
+            else { $missed++; [void]$missedNames.Add($rel) }
+        }
+    } else {
+        # No version-specific target list: keep the old fallback (e.g. an untested build).
+        $missed = 0
+    }
+    # An installation is only "full" when this version has a target-file list and every
+    # target file present in this build was translated. Counting only the files that
+    # matched used to let a partially mismatched build call itself full; also, a future
+    # vivo release must not be called full just because some of its files still match.
+    $mode = if (-not $coreR) { 'none' } elseif ($basic -or $missed -or $unlisted) { 'basic' } else { 'full' }
+    $detail = switch ($mode) {
+        'none' { 'the language lock was not found in this version' }
+        'full' { "$full files fully patched" }
+        default {
+            if ($unlisted) {
+                $d = "$full files fully patched, $basic by pattern ($rules changes), but vivo Office Kit $why is not in the full-translation target list"
+            } else {
+                $d = "$full files fully patched, $basic by pattern ($rules changes)"
+                if ($missed) { $d += ", $missed with no translation" }
+            }
+            $d
+        }
+    }
     if ($script:BridgeOn) { $detail += "; experimental bridge: $bridged checks removed" }
-    return @{ mode = $mode; detail = $detail; files = $out; main_ok = $coreM; bridged = $bridged }
+    return @{ mode = $mode; detail = $detail; files = $out; main_ok = $coreM; bridged = $bridged; missed = $missed; missed_files = @($missedNames) }
 }
 
 # ---------------------------------------------------------------- work out where we stand
@@ -364,7 +432,10 @@ if ($Command -eq 'status') {
     $p = if ($plan) { $plan } else { @{ mode = 'none'; detail = 'patched, but the original backup is missing' } }
     $state = if ($curPatched) { 'patched' } elseif ($p.mode -eq 'none') { 'unsupported' } else { 'original' }
     $detail = $p.detail; if ($foreign) { $detail += '; app.asar was changed by another tool, so vivo''s app.asar.original is used' }
-    Write-Output "$state`n$App`n$($p.mode)`n$detail"; exit 0
+    Write-Output "$state`n$App`n$($p.mode)`n$detail"
+    $mf = @(); if ($plan -and $plan.missed_files) { $mf = @($plan.missed_files) }
+    if ($mf.Count) { Write-Output ('missing=' + (($mf | ForEach-Object { $_ -replace '^dist/electron/', '' }) -join ', ')) }
+    exit 0
 }
 
 if ($Command -eq 'restore') {
@@ -467,7 +538,12 @@ try { Copy-Item -LiteralPath (Join-Path $Patch "bt-audio.ps1") -Destination (Joi
 try { Copy-Item -LiteralPath (Join-Path $Patch "google-photos-dock.ps1") -Destination (Join-Path $res "english-patch-google-photos-dock.ps1") -Force -ErrorAction Stop } catch {}
 try { Copy-Item -LiteralPath (Join-Path $Patch "english-patch-icloud-service.exe") -Destination (Join-Path $res "english-patch-icloud-service.exe") -Force -ErrorAction Stop } catch {}
 $vst = Patch-VControl
-try { [IO.File]::WriteAllText($marker, "patch=$PATCH_VERSION`nmode=$($plan.mode)`ndetail=$($plan.detail)`nplatform=windows`nvcontrol=$vst`n$(if ($script:BridgeOn) { "bridge=1`n" })", (New-Object Text.UTF8Encoding($false))) } catch {}
+$missN = 0; $missList = ''
+if ($plan.missed_files) {
+    $mf = @($plan.missed_files); $missN = $mf.Count
+    $missList = (($mf | ForEach-Object { $_ -replace '^dist/electron/', '' }) -join ', ')
+}
+try { [IO.File]::WriteAllText($marker, "patch=$PATCH_VERSION`nmode=$($plan.mode)`ndetail=$($plan.detail)`nplatform=windows`nvcontrol=$vst`nmissed=$missN`nmissing_files=$missList`n$(if ($script:BridgeOn) { "bridge=1`n" })", (New-Object Text.UTF8Encoding($false))) } catch {}
 
 $note = if ($foreign) { ' Another tool had already changed app.asar; that version was kept as app.asar.pre-english-patch and vivo''s untouched copy was used.' } else { '' }
 if ($plan.mode -eq 'full') { Write-Output "English patch installed ($($plan.detail)). The original is kept as a backup.$note" }

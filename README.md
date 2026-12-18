@@ -16,7 +16,7 @@ and the phone mirroring and PC mode windows.
 
 > **New in 1.10.16:** iCloud Photos now shows a **Loading iCloud Photos** screen while its local service and library are starting, instead of briefly showing the sign-in form. The login card only appears after the service reports that you are actually signed out. This builds on v1.10.15's Google Photos-style iCloud panel (dark top bar, search, square grid, dark viewer), the sidebar/home card entry, the removed floating iCloud button, the sidebar-button fix, the Google Photos dark-mode and compact-sidebar work, the updater host compatibility fix from 1.10.1, and all features from 1.10.0: the full English translation for vivo Office Kit 7.2.1, calendar fixes, the Remote PC helper, and phone alarms.
 
-> **Windows:** the Windows patch also includes the 7.2.1 translation and English Remote PC helper (test build, statically checked). See the [Windows README](windows/README.md) and the [Windows releases](https://github.com/JacksonJones2003/vivo-office-kit-english/releases?q=windows&expanded=true).
+> **Windows:** the Windows patch also includes the 7.2.1 translation and English Remote PC helper (test build, matched file-for-file against the public Windows 7.2.1.0 build). See the [Windows README](windows/README.md) and the [Windows releases](https://github.com/JacksonJones2003/vivo-office-kit-english/releases?q=windows&expanded=true).
 
 ## Install on Mac
 

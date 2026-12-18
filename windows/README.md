@@ -4,8 +4,10 @@ Turns the China edition of vivo Office Kit (pcsuite) for Windows into English: t
 
 This is the Windows version of the patch in [vivo-office-kit-english](https://github.com/JacksonJones2003/vivo-office-kit-english). It uses the same translations as the Mac version, carried over to the Windows build of the app.
 
+> **New in 1.15.2:** the 7.2.1 translation now matches the public **Windows 7.2.1.0** build. Ten files in 1.15.0 had lists built from a different 7.2.1 variant; that forced Basic mode and left large parts of the app Chinese. The startup-script refresh was also fixed so Full mode gets the current Google Photos/iCloud/update features instead of the older 7.2.1 copy. The patch now records which files each supported version should translate and will not report **Full** unless every one of those files matches. See [Verifying a build](#verifying-a-build).
+
 > [!IMPORTANT]
-> - **This is a test build.** It has been checked against copies of vivo Office Kit 7.0.5 and 7.0.6 for Windows (China edition): the patched app archive is read by vivo's own Electron, and every script in it compiles. 7.0.6 has been used as the installed app. The 7.2.1 patch has been checked statically: all 14,190 translations are placed, every patched script compiles, and no Chinese remains that the Mac 7.2.1 patch does not also keep; it has not been run on Windows here. The 7.2.1 patch also switches the separate Remote PC helper to its built-in English and English guide media.
+> - **This is a test build.** It has been checked against copies of vivo Office Kit 7.0.5 and 7.0.6 for Windows (China edition): the patched app archive is read by vivo's own Electron, and every script in it compiles. 7.0.6 has been used as the installed app. The 7.2.1 lists have been matched file-for-file against the public Windows 7.2.1.0 build and applied to a real Windows install; all 14,190 translations are placed and every patched script compiles. The screens have not been clicked through here. The 7.2.1 patch also switches the separate Remote PC helper to its built-in English and English guide media.
 > - The 7.0.5 and 7.0.6 patch also backports the calendar fixes from the 7.2.1 patch: the home, week and month calendars show Gregorian dates with English solar terms and holidays instead of the generated Chinese lunar annotations, the year view uses English weekday names, and the calendar tabs and Today tooltip are in English.
 > - The older Windows builds also replace the remaining mixed Chinese/English home-card messages. Empty cards now read “No notes”, “No albums”, “No recordings”, “No events” and “No to-dos”; their sync prompts are complete English sentences too.
 > - On Windows, the visible **Albums** feature is replaced by **Google Photos**: its sidebar item, home card and routes are hidden, and a Google Photos card/entry opens the real Google Photos sign-in page in a real Chrome/Edge window **docked inside OfficeKit beside its sidebar**. You can sign in with your Google Account and see your library inside the app. The Google Photos home card and loading screen follow OfficeKit's dark/light theme; in compact sidebar mode the Google Photos label hides like the native items, and the docked view follows sidebar width changes. If docking is unavailable, the browser window opens standalone instead. This uses an installed browser, not an official Google API integration. The app's dormant phone-album sync code is left in place.
@@ -133,22 +135,36 @@ Run the installer again and click **Restore Chinese**. This also turns off autom
 
 | Your copy | Mode | What you get |
 |---|---|---|
-| 7.0.5, 7.0.6, or 7.2.1 for Windows, China edition | Full | All of the above. For 7.0.5/7.0.6, 66 translated files (most identical to Mac). For 7.2.1, 73 translated files: 49 identical to the Mac build, 24 carried over. The 7.2.1 patch also makes the Remote PC helper English. |
-| Any other version where the language lock can still be found | Basic | vivo's own built-in English is switched on. Chinese text written directly in the code is left alone, so some screens stay Chinese. Untested. |
+| 7.0.5, 7.0.6, or the public Windows 7.2.1.0 for China edition | Full | All of the above. For 7.0.5/7.0.6, 66 translated files (most identical to Mac). For 7.2.1, 73 translated files. The 7.2.1 patch also makes the Remote PC helper English. |
+| A different build with the same version number, or any other version where the language lock is found | Basic | vivo's own built-in English is switched on. Chinese text written directly in the code is left alone, so some screens stay Chinese. The installer and helper list the files without a full translation. |
 | A version where the lock cannot be found | None | The installer says so and changes nothing. |
+
+Full mode requires the files in your copy to match those of a supported build exactly. Two vivo installers can carry the same version number with different files. If that happens, the patch falls back to Basic instead of claiming a full translation; it now lists the files that could not be fully translated and does not list the build as Full.
+
+## Verifying a build
+
+`verify-full.ps1` is a read-only check for a real installation. It invokes the same version-target and checksum comparison as the installer:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\verify-full.ps1
+```
+
+Add `-App "C:\Program Files (x86)\pcsuite"` to check another install. It exits 0 only when the full-translation data covers every target file of that exact build; otherwise it exits 1 and lists the files with no full translation. Use it before adding a version to `full_versions` in `latest.json`, or when checking whether a new vivo release is supported.
 
 ## For maintainers: how the Windows translation was made
 
 - `patch\edits.dat` holds the Mac edit lists, plus Windows lists for the 18 files whose Windows build differs for 7.0.5/7.0.6 (and 24 for 7.2.1). Each list is keyed by the original file's SHA-256, so the right one is chosen automatically.
+- `patch\targets.tsv` lists the files each fully supported version is expected to translate. A build is reported as Full only when every listed file uses a complete checksum-matched list; version strings alone are not trusted. Add a version's paths here only after `verify-full.ps1` passes on a real install of that build.
 - `patch\calendar_extra.tsv` is applied after those checksum-verified edits. It carries the improvements that were never backported to the older 7.0.x lists: English solar terms and observances, hidden Chinese lunar-day labels, English calendar tabs, weekday names and year view, plus complete English home-card empty-state and sync messages (replacing the old Chinese sentence templates that produced hybrids such as “无Notes”). Each entry is an exact old-text match and is skipped when that text is absent.
 - `patch\main_prefix.js` also injects the Google Photos replacement into the main window: it hides the native Albums sidebar/home card, swaps in a Google Photos card and sidebar entry, redirects native Albums routes to Home, shows the loading overlay/toast, and asks the main process (through the `__VOK_GOOGLE_PHOTOS__` console sentinel) to launch installed Chrome/Edge in `--app` mode with the dedicated `google-photos-browser` profile and the Google Photos sign-in URL. It adds the iCloud Photos sidebar item and home card backed by a local iCloud service (`english-patch-icloud-service.exe`) and the same Google Photos-style panel; if that service is unavailable, it falls back to iCloud Photos web using the `icloud-photos-browser` profile and the docked browser. The patcher copies `patch\google-photos-dock.ps1` to the app’s resources as `english-patch-google-photos-dock.ps1` and copies `patch\english-patch-icloud-service.exe`; the dock helper uses Win32 `SetParent`/`SetWindowPos` to clip the browser title bar and margins and dock the real Chrome/Edge window beside OfficeKit’s sidebar, polling the parent client size and a sidebar-inset file for resizes. If it fails, the browser is restored as a standalone window and the loading overlay is swapped for a notice.
 - **How the Windows lists were built:** each Mac edit was located in the Windows file by its surrounding text, using vivo's Mac build of the same version as the reference. Windows writes `\r\n` where the Mac build writes `\n` in a few template strings.
-- **Checks:** For 7.0.5/7.0.6, all 3,567 edits were placed. For 7.2.1, all 14,190 edits were placed. No Chinese text remains on Windows that the patched Mac build does not also keep.
+- **Checks:** For 7.0.5/7.0.6, all 3,567 edits were placed. For 7.2.1, all 14,190 edits were placed. No Chinese text remains on Windows that the patched Mac build does not also keep. Patch 1.15.2 replaces the 10 mismatched 7.2.1.0 lists (the 1.15.0 lists were built from a different 7.2.1 variant), adds the target-file guard described above, and fixes refreshing the injected startup script when the existing prefix has no newline before `module.exports`. Run `verify-full.ps1` on a real install before publishing any new full version.
 - **Remote PC helper:** `patcher.ps1` also patches `vivoControl\resources\app.asar` (the separate Remote PC helper): it switches the helper's built-in language to English, uses the English permission-guide media, and keeps a backup for restore.
 - **To publish:**
-  1. Bump `PATCH_VERSION` in `patcher.ps1`.
-  2. Zip the `windows` folder and attach it to a GitHub release tagged `windows-vX.Y.Z`. Untick **Set as the latest release**, because installed Mac apps link to the latest release.
-  3. Put the asset's URL and SHA-256 into `windows/latest.json`, then push.
+  1. For each new full version, run `verify-full.ps1` on a real install of that exact build and add its target files to `patch\targets.tsv`. A version missing from that file can never be reported as Full.
+  2. Bump `PATCH_VERSION` in `patcher.ps1`.
+  3. Zip the `windows` folder and attach it to a GitHub release tagged `windows-vX.Y.Z`. Untick **Set as the latest release**, because installed Mac apps link to the latest release. The `latest.json` inside that zip is intentionally the previous release's manifest; update the repository copy afterwards.
+  4. Put the asset's URL and SHA-256 into `windows/latest.json`, then push.
 - **Experimental, off by default:** `patcher.ps1 install -Bridge` removes vivo's PC-side check that stops Infinite collaboration from running alongside desktop mode. `-NoBridge` turns it off again. It doesn't make typing work in desktop mode, because the phone sends Infinite collaboration keystrokes to its own screen.
 - **Mac and Windows never take each other's updates.** Mac helpers read the root `latest.json` and accept downloads from either `…/vivo-office-kit-english-mac/releases/download/` or the current `…/vivo-office-kit-english/releases/download/` host. Windows helpers read `windows/latest.json` and only accept `…/releases/download/windows-v…`.
 

@@ -32,7 +32,7 @@ var REPO_URL="https://github.com/JacksonJones2003/vivo-office-kit-english/tree/m
 var MARK=(function(){try{return fs.readFileSync(path.join(process.resourcesPath,"app.asar.english-patch"),"utf8")}catch(e){return ""}})();
 var mk=function(k){var m=MARK.match(new RegExp("^"+k+"=(.*)$","m"));return m?m[1].trim():""};
 var PATCH=/^[\d.]+$/.test(mk("patch"))?mk("patch"):"";
-var info={patch:PATCH,mode:mk("mode"),detail:mk("detail"),app:(function(){try{return el.app.getVersion()}catch(e){return ""}})(),watcher:fs.existsSync(WATCHER),full_versions:null,latest:null};
+var info={patch:PATCH,mode:mk("mode"),detail:mk("detail"),missed:mk("missed"),missing_files:mk("missing_files"),app:(function(){try{return el.app.getVersion()}catch(e){return ""}})(),watcher:fs.existsSync(WATCHER),full_versions:null,latest:null};
 var newer=function(a,b){a=String(a||"").split(".");b=String(b||"").split(".");for(var i=0;i<3;i++){var d=(+a[i]||0)-(+b[i]||0);if(d)return d>0}return false};
 /* Runs inside vivo's own windows: (1) a status line under vivo's update window, (2) in the main window, a small
    "English patch - Check for updates" button in the bottom-right corner (minimizes to a small "EN" badge). */
@@ -41,7 +41,7 @@ var PAGE=function(info){
   if(!window.__vokInit){window.__vokInit=true;
     var pending=false,busy=false,KEY="vokPatchPillMinimized";
     var isMin=function(){try{return localStorage.getItem(KEY)==="1"}catch(e){return false}};
-    var label=function(){var i=window.__vokInfo||{};return "English patch"+(i.patch?" v"+i.patch:"")+" · Check for updates"};
+    var label=function(){var i=window.__vokInfo||{};return "English patch"+(i.patch?" v"+i.patch:"")+(i.mode==="basic"?" · partial English":"")+" · Check for updates"};
     var COLORS={ok:"#1a8f3c",warn:"#c27c0e",err:"#c0392b"};
     window.__vokPill=function(text,tone){var s=document.getElementById("vok-settings-status");if(s){s.textContent=text;s.style.color=COLORS[tone]||"";s.style.opacity=tone==="busy"?".75":"1"}
       if(tone!=="busy"){var b=document.getElementById("vok-settings-check");if(b){b.disabled=false;b.style.opacity="1"}}
@@ -81,7 +81,8 @@ var PAGE=function(info){
         var n=document.createElement("div");n.style.cssText="margin-top:4px;font-size:11px;opacity:.6";n.textContent="Unofficial patch, made entirely by Claude (AI). Not affiliated with vivo.";box.appendChild(n);
         bottom.insertBefore(box,bottom.firstChild)}
       var title="English patch"+(i.patch?" v"+i.patch:"")+(i.mode==="full"?" · full English":i.mode==="basic"?" · basic mode":"");
-      var det=(i.mode==="basic"?"This vivo Office Kit version has no full translation yet, so parts of the app stay in Chinese. ":"")+
+      var miss=parseInt(i.missed||"0",10)||0;
+      var det=(i.mode==="basic"?"This installed build of vivo Office Kit does not fully match the English patch"+(miss?" ("+miss+" file"+(miss===1?"":"s")+" without a full translation)":"")+", so parts of the app stay in Chinese. ":"")+
         (i.full_versions&&i.full_versions.length?"Full translations available for vivo Office Kit "+i.full_versions.join(", ")+".":"")+
         (i.latest&&i.patch&&i.latest!==i.patch?" Latest patch: v"+i.latest+".":"")+
         (i.watcher?" Reapplied automatically after vivo updates.":" Automatic re-patching is off.");

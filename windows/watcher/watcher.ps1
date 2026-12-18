@@ -119,7 +119,7 @@ function Maybe-Update([bool]$Force, [string]$Ver) {
         if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $sha.ToUpperInvariant()) { Log 'update: checksum mismatch'; Notify 'The downloaded translation did not pass its check and was not used.'; return }
         $x = Join-Path $tmp 'x'; Expand-Archive -LiteralPath $zip -DestinationPath $x -Force
         $d = if (Test-Path -LiteralPath (Join-Path $x 'patcher.ps1')) { $x } else { (Get-ChildItem -LiteralPath $x -Directory | Select-Object -First 1).FullName }
-        $okPkg = $d -and (Test-Path -LiteralPath (Join-Path $d 'patcher.ps1')) -and (Test-Path -LiteralPath (Join-Path $d 'patch\edits.dat'))
+        $okPkg = $d -and (Test-Path -LiteralPath (Join-Path $d 'patcher.ps1')) -and (Test-Path -LiteralPath (Join-Path $d 'patch\edits.dat')) -and (Test-Path -LiteralPath (Join-Path $d 'patch\targets.tsv'))
         if ($okPkg) { foreach ($s in @('patcher.ps1', 'watcher\watcher.ps1', 'watcher\ui.ps1')) { $f = Join-Path $d $s; if (Test-Path -LiteralPath $f) { $errs = $null; [void][Management.Automation.Language.Parser]::ParseFile($f, [ref]$null, [ref]$errs); if ($errs.Count) { $okPkg = $false } } } }
         if (-not $okPkg) { Log 'update: package incomplete'; return }
         Get-ChildItem -LiteralPath $d -Recurse -File | Unblock-File -ErrorAction SilentlyContinue
@@ -199,12 +199,22 @@ function Run-Once([string]$Why) {
     if ($script:RC -ne 0) { Notify "Reapplying the English patch failed: $($script:OUT)"; return }
     Remove-Item -LiteralPath $PENDING -Force -ErrorAction SilentlyContinue
     $EXTRA = ''
-    if ($MODE -eq 'basic') { $EXTRA = "`n`nThis version ($VER) is newer than the patch's full translation, so basic mode was used and some screens may be in Chinese. Run the installer again later to check for full support." }
+    if ($MODE -eq 'basic') {
+        $EXD = Marker-Value $APP 'detail'; $EXM = Marker-Value $APP 'missing_files'; $EXN = Marker-Value $APP 'missed'
+        $EXTRA = "`n`nThis exact vivo Office Kit $VER build does not fully match the English patch's translation data, so some screens may be in Chinese."
+        if ($EXN -and $EXN -ne '0') { $EXTRA += " $EXN file" + $(if ($EXN -eq '1') { '' } else { 's' }) + " without a full translation." }
+        if ($EXD) { $EXTRA += "`n`nDetails: $EXD" }
+        if ($EXM) { $EXTRA += "`n`nFiles without a full translation: $EXM" }
+        $EXTRA += "`n`nRun the installer again after a patch update adds full support for this exact build."
+    }
     if ($script:RESTARTED) { Notify "vivo Office Kit $VER is back in English."; return }
     if ($running -and (Get-VivoProcesses $APP).Count) {
         $c = Ask "vivo Office Kit was updated to $VER and the English patch has been reapplied.$EXTRA`n`nRestart vivo Office Kit now to see English?" 'Restart Now' @('Later', 'Restart Now') -TimeoutSec 600
         if ($c -eq 'Restart Now') { [void](Stop-Vivo $APP); Start-Vivo $APP }
-    } else { Notify "vivo Office Kit ${VER}: the English patch has been (re)applied." }
+    } else {
+        if ($MODE -eq 'basic') { Notify "vivo Office Kit ${VER}: the English patch was (re)applied, but this exact build is only partly translated, so some screens may be in Chinese. Run the installer again later for full support." }
+        else { Notify "vivo Office Kit ${VER}: the English patch has been (re)applied." }
+    }
 }
 
 # One run at a time, so two triggers can never show two popups.

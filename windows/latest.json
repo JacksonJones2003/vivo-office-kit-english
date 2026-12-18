@@ -1,11 +1,11 @@
 {
-  "version": "1.15.0",
-  "zip_url": "https://github.com/JacksonJones2003/vivo-office-kit-english/releases/download/windows-v1.15.0/vivo-office-kit-english-windows-v1.15.0.zip",
-  "zip_sha256": "36c80ee502638a0b9bf1361f40be199e8fab9d7a24aba61947a50bd083cf533d",
+  "version": "1.15.2",
+  "zip_url": "https://github.com/JacksonJones2003/vivo-office-kit-english/releases/download/windows-v1.15.2/vivo-office-kit-english-windows-v1.15.2.zip",
+  "zip_sha256": "af6ec928cbbec4b37c3d1924acfd0118689c04205b5819d6a8df5517fc5a0e1a",
   "full_versions": [
     "7.0.5",
     "7.0.6",
     "7.2.1"
   ],
-  "notes": "Test build. Windows v1.15.0 gives iCloud Photos a Google Photos-style in-app panel backed by a bundled local iCloud service (Apple ID + 2FA, library grid, search, viewer, downloads), with the Apple web dock kept as fallback. Dark card/loading, compact sidebar label and sidebar-following panel remain. Includes Google Photos fixes, 7.2.1 translation, updater fixes and Remote PC helper. 7.2.1 has been statically checked; the custom iCloud service executable built and passed its Windows mock smoke test, but the full Windows app has not been run on Windows here. Wi-Fi/Bluetooth phone audio and the watcher are unchanged."
+  "notes": "Windows v1.15.2 fixes the 7.2.1 full translation. Ten file lists in 1.15.0 were built from a different 7.2.1 variant, so the public Windows 7.2.1.0 build fell back to Basic mode and large parts of the UI stayed Chinese. The corrected lists make all 73 files apply in Full mode. It also fixes refreshing the injected startup script, so Full mode includes the current Google Photos/iCloud/update features. This release adds target files per version, refuses to call a build Full when listed files do not match, reports the files with no translation, adds verify-full.ps1, and includes all 1.15.0 iCloud/Google Photos features."
 }
